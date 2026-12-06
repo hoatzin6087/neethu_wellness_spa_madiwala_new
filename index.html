@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = window.gtag || function() {
+        window.dataLayer.push(arguments);
+      };
+
+      gtag('consent', 'default', {
+        'ad_storage': 'denied',
+        'ad_user_data': 'denied',
+        'ad_personalization': 'denied',
+        'analytics_storage': 'denied'
+      });
+
+      function allConsentGranted() {
+        gtag('consent', 'update', {
+          'ad_storage': 'granted',
+          'ad_user_data': 'granted',
+          'ad_personalization': 'granted',
+          'analytics_storage': 'granted'
+        });
+
+        var consentButton = document.getElementById('accept-all-button');
+        if (consentButton) {
+          consentButton.style.display = 'none';
+        }
+      }
+    </script>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18402382400"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = window.gtag || function() {
+        window.dataLayer.push(arguments);
+      };
+      gtag('js', new Date());
+      gtag('config', 'AW-18402382400');
+    </script>
+    <meta charset="utf-8">
+    <link rel="canonical" href="https://neethuswellnessspa.com/">
+    <title>Spa in Madiwala, Hosur Road | Neethus Wellness Spa</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="description" content="Discover massage and spa treatments at Neethus Wellness Spa on Hosur Road, Madiwala, Bengaluru. Enquire about rates and appointments.">
+    <meta property="og:title" content="Spa in Madiwala, Hosur Road | Neethus Wellness Spa">
+    <meta property="og:description" content="Explore massage and wellness treatments at Neethus Wellness Spa on Hosur Road, Madiwala, Bengaluru. Enquire about rates and appointments.">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "DaySpa",
+      "name": "Neethus Wellness Spa",
+      "description": "Premium massage and wellness spa on Hosur Road, Madiwala, Bengaluru.",
+      "telephone": "+918296934892",
+      "email": "neethuswellness92@gmail.com",
+      "url": "https://neethuswellnessspa.com/",
+      "hasMap": "https://maps.app.goo.gl/XN4dr4R9v1J9Tvg8A",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "First Floor, 73/1-2, Hosur Road, Near Hanuman Temple, Old Madiwala, Madiwala, BTM 1st Stage",
+        "addressLocality": "Bengaluru",
+        "addressRegion": "Karnataka",
+        "postalCode": "560068",
+        "addressCountry": "IN"
+      },
+      "openingHoursSpecification": {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+          "Sunday"
+        ],
+        "opens": "10:00",
+        "closes": "23:00"
+      }
+    }
+    </script>
+
+    <!-- Favicon -->
+    <link href="img/neethus-spa-logo_icon.png?v=2" rel="icon" type="image/png">
+
+    <!-- Google Web Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&family=Poppins:wght@200;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Icon Font Stylesheet -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.10.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.4.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- Libraries Stylesheet -->
+    <link href="lib/animate/animate.min.css" rel="stylesheet">
+    <link href="lib/owlcarousel/assets/owl.carousel.min.css" rel="stylesheet">
+
+    <!-- Customized Bootstrap Stylesheet -->
+    <link href="css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Template Stylesheet -->
+    <link href="css/style.css?v=coverflow3d3" rel="stylesheet">
+    <script src="js/site-navigation.js" defer></script>
+</head>
+
+<body class="luxury-body">
+
+    <div class="modal fade" id="imagePreviewModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-xl">
+            <div class="modal-content" style="background: transparent; border: none;">
+                <div class="modal-body position-relative p-0">
+                    <button type="button" class="btn-close btn-close-white p-3" data-bs-dismiss="modal" aria-label="Close" style="position: absolute; top: 10px; right: 10px; z-index: 1051; background-color: rgba(0, 0, 0, 0.55); border-radius: 50%;"></button>
+                    <div id="imagePreviewModalBody" class="d-flex justify-content-center align-items-center"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Spinner Start -->
+    <div id="spinner"
+        class="show bg-white position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
+        <div class="spinner-grow text-primary" style="width: 3rem; height: 3rem;" role="status">
+            <span class="sr-only">Loading...</span>
+        </div>
+    </div>
+    <!-- Spinner End -->
+
+
+    <!-- Navbar Start -->
+    <div class="container-fluid sticky-top">
+        <div class="container">
+            <nav class="navbar navbar-expand-lg navbar-light p-0">
+                <a href="index.html" class="navbar-brand">
+                     <img src="./img/neethus-wellness-spa-logo.png" alt="Neethus Wellness Spa logo">
+                </a>
+                <button type="button" class="navbar-toggler ms-auto me-0" data-bs-toggle="collapse"
+                    data-bs-target="#navbarCollapse">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarCollapse">
+                    <div class="navbar-nav ms-auto">
+                        <a href="index.html" class="nav-item nav-link active">Home</a>
+                        <a href="about.html" class="nav-item nav-link">About</a>
+                        <a href="services.html" class="nav-item nav-link">Services</a>
+                        <a href="gallery.html" class="nav-item nav-link">Gallery</a>
+                        <a href="contact.html" class="nav-item nav-link">Contact</a>
+                    </div>
+                </div>
+            </nav>
+        </div>
+    </div>
+    <!-- Navbar End -->
+
+
+    <!-- Hero Start -->
+    <div class="container-fluid hero-header mb-5">
+        <div class="hero-wall-layer" aria-hidden="true">
+            <img src="img/web-wall-2.png" alt="" aria-hidden="true">
+        </div>
+        <div class="container">
+            <div class="row g-5 align-items-center">
+                <div class="col-lg-6 text-center text-lg-start">
+                    <span class="luxury-badge animated slideInRight">MADIWALA • HOSUR ROAD • BENGALURU</span>
+                    <h1 class="fw-bold animated slideInRight">Massage &amp; Wellness Spa in Madiwala</h1>
+                    <p class="text-white mb-4 animated slideInRight">Visit Neethus Wellness Spa on Hosur Road, Madiwala, Bengaluru, for massage and spa experiences in a calm, comfortable setting.</p>
+                    <a href="https://wa.me/918296934892?text=Hi%2C%20I%20found%20Neethus%20Wellness%20Spa%20Madiwala%20through%20your%20website.%20I%20would%20like%20to%20know%20more%20about%20your%20massage%20services%2C%20spa%20packages%2C%20prices%20and%20availability." class="btn btn-whatsapp py-2 px-4 me-3 animated slideInRight">Whatsapp Now</a>
+                    <a href="tel:+918296934892" class="btn btn-outline-primary py-2 px-4 animated slideInRight">Call Now</a>
+                </div>
+                <div class="col-lg-6">
+                    <!-- <img class="img-fluid animated pulse infinite" src="img/main wall pic.jpg" alt=""> -->
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Hero End -->
+
+    <!-- Offer Section Start -->
+    <div id="accept-all-button-wrapper" style="position: fixed; left: 20px; bottom: 20px; z-index: 9999;">
+        <button id="accept-all-button" type="button" onclick="allConsentGranted(); return false;" style="background: #D4AF6A; color: #031C16; border: none; padding: 12px 20px; border-radius: 999px; font-weight: 700; box-shadow: 0 8px 22px rgba(3,28,22,0.35);">Accept All</button>
+    </div>
+
+    <div class="container-fluid py-4">
+        <div class="container">
+            <div class="offer-banner wow fadeInUp" data-wow-delay="0.1s">
+                <div class="row g-4 align-items-center">
+                    <div class="col-lg-8">
+                        <span class="offer-label">SPA EXPERIENCES</span>
+                        <h2 class="mb-2">Premium Massage &amp; Spa Experiences in Madiwala, Hosur Road</h2>
+                        <p class="mb-0">Discover massage and wellness experiences at Neethus Wellness Spa on Hosur Road, Madiwala, Bengaluru. Explore Ayurvedic, Aroma, Thai, Swedish, Deep Tissue, Four Hand and Hot Stone Massage, plus Jacuzzi Bath with Massage and Moroccan Bath with Massage. Contact us for current rates, treatment details and appointment availability.</p>
+                    </div>
+                    <div class="col-lg-4 text-lg-end">
+                        <a href="https://wa.me/918296934892?text=Hi%2C%20I%20found%20Neethus%20Wellness%20Spa%20Madiwala%20through%20your%20website.%20I%20would%20like%20to%20know%20more%20about%20your%20massage%20services%2C%20spa%20packages%2C%20prices%20and%20availability." class="btn btn-primary">Enquire on WhatsApp</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Offer Section End -->
+
+    <!-- Staff Profiles Start -->
+    <div class="container-fluid py-3">
+        <div class="container">
+            <div class="staff-slider wow fadeInUp" data-wow-delay="0.1s">
+                <div class="staff-track">
+                    <div class="staff-card">
+                        <img src="img/staff_standardized/massage_therapist_bangalore_anjali_kerala.png" alt="Anjali, massage therapist at Neethus Wellness Spa, Madiwala, Hosur Road, Bengaluru" loading="lazy">
+                        <div class="staff-info text-center">
+                            <p class="staff-nationality mb-1">Kerala</p>
+                            <p class="staff-name mb-0">Anjali</p>
+                        </div>
+                    </div>
+                    <div class="staff-card">
+                        <img src="img/staff_standardized/massage_therapist_bangalore_anjana_kerala.png" alt="Anjana, massage therapist at Neethus Wellness Spa, Madiwala, Hosur Road, Bengaluru" loading="lazy">
+                        <div class="staff-info text-center">
+                            <p class="staff-nationality mb-1">Kerala</p>
+                            <p class="staff-name mb-0">Anjana</p>
+                        </div>
+                    </div>
+                    <div class="staff-card">
+                        <img src="img/staff_standardized/massage_therapist_bangalore_deepa_south.png" alt="Deepa, massage therapist at Neethus Wellness Spa, Madiwala, Hosur Road, Bengaluru" loading="lazy">
+                        <div class="staff-info text-center">
+                            <p class="staff-nationality mb-1">South</p>
+                            <p class="staff-name mb-0">Deepa</p>
+                        </div>
+                    </div>
+                    <div class="staff-card">
+                        <img src="img/staff_standardized/massage_therapist_bangalore_kavitha_tamil.png" alt="Kavitha, massage therapist at Neethus Wellness Spa, Madiwala, Hosur Road, Bengaluru" loading="lazy">
+                        <div class="staff-info text-center">
+                            <p class="staff-nationality mb-1">Tamil</p>
+                            <p class="staff-name mb-0">Kavitha</p>
+                        </div>
+                    </div>
+                    <div class="staff-card">
+                        <img src="img/staff_standardized/massage_therapist_bangalore_kavya_kerala.png" alt="Kavya, massage therapist at Neethus Wellness Spa, Madiwala, Hosur Road, Bengaluru" loading="lazy">
+                        <div class="staff-info text-center">
+                            <p class="staff-nationality mb-1">Kerala</p>
+                            <p class="staff-name mb-0">Kavya</p>
+                        </div>
+                    </div>
+                    <div class="staff-card">
+                        <img src="img/staff_standardized/massage_therapist_bangalore_meera_south.png" alt="Meera, massage therapist at Neethus Wellness Spa, Madiwala, Hosur Road, Bengaluru" loading="lazy">
+                        <div class="staff-info text-center">
+                            <p class="staff-nationality mb-1">South</p>
+                            <p class="staff-name mb-0">Meera</p>
+                        </div>
+                    </div>
+                    <div class="staff-card">
+                        <img src="img/staff_standardized/massage_therapist_bangalore_nandini_tamil.png" alt="Nandini, massage therapist at Neethus Wellness Spa, Madiwala, Hosur Road, Bengaluru" loading="lazy">
+                        <div class="staff-info text-center">
+                            <p class="staff-nationality mb-1">Tamil</p>
+                            <p class="staff-name mb-0">Nandini</p>
+                        </div>
+                    </div>
+                    <div class="staff-card">
+                        <img src="img/staff_standardized/massage_therapist_bangalore_nila_kannada.png" alt="Nila, massage therapist at Neethus Wellness Spa, Madiwala, Hosur Road, Bengaluru" loading="lazy">
+                        <div class="staff-info text-center">
+                            <p class="staff-nationality mb-1">Kannada</p>
+                            <p class="staff-name mb-0">Nila</p>
+                        </div>
+                    </div>
+                    <div class="staff-card">
+                        <img src="img/staff_standardized/massage_therapist_bangalore_priya_kannada.png" alt="Priya, massage therapist at Neethus Wellness Spa, Madiwala, Hosur Road, Bengaluru" loading="lazy">
+                        <div class="staff-info text-center">
+                            <p class="staff-nationality mb-1">Kannada</p>
+                            <p class="staff-name mb-0">Priya</p>
+                        </div>
+                    </div>
+                    <div class="staff-card">
+                        <img src="img/staff_standardized/massage_therapist_bangalore_sara_north.png" alt="Sara, massage therapist at Neethus Wellness Spa, Madiwala, Hosur Road, Bengaluru" loading="lazy">
+                        <div class="staff-info text-center">
+                            <p class="staff-nationality mb-1">North</p>
+                            <p class="staff-name mb-0">Sara</p>
+                        </div>
+                    </div>
+                    <div class="staff-card">
+                        <img src="img/staff_standardized/massage_therapist_bangalore_zoya_north.png" alt="Zoya, massage therapist at Neethus Wellness Spa, Madiwala, Hosur Road, Bengaluru" loading="lazy">
+                        <div class="staff-info text-center">
+                            <p class="staff-nationality mb-1">North</p>
+                            <p class="staff-name mb-0">Zoya</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Staff Profiles End -->
+
+    <!-- Services Start -->
+    <div class="container-fluid py-5" id="services">
+        <div class="container premium-ayurvedic-feature">
+            <h2 class="display-4 mb-5 text-center wow fadeInUp" data-wow-delay="0.1s"><span class="fw-light luxury-highlight">Explore Our</span> <span class="luxury-highlight">Massage &amp; Spa Services in Madiwala, Hosur Road</span></h2>
+            <div class="row g-5 align-items-center">
+                <div class="col-lg-6 wow fadeIn" data-wow-delay="0.1s">
+                    <a href="ayurvedic-massage.html"><img class="img-fluid animated pulse infinite" src="img/ayurvedic_spa.png" alt="Ayurvedic massage in Bengaluru" loading="lazy"></a>
+                </div>
+                <div class="col-lg-6 wow fadeIn feature-copy" data-wow-delay="0.1s">
+                    <span class="feature-badge">Luxury Ayurvedic Ritual</span>
+                    <h2 class="mb-4 wow fadeInUp luxury-highlight" data-wow-delay="0.1s"><a href="ayurvedic-massage.html" style="color:inherit; text-decoration:none;"><span class="fw-light">Ayurvedic </span>Massage</a></h2>
+                    <p class="mb-4">Explore Ayurvedic Massage at our Hosur Road spa in Madiwala. Inspired by traditional Indian wellness practices, this oil-based treatment pairs rhythmic massage movements with a calm setting and pressure adjusted to your comfort.</p>
+                    <ul class="mb-4 text-white-50">
+                        <li>Traditional Indian wellness inspiration</li>
+                        <li>Oil-based massage movements</li>
+                        <li>Rhythmic techniques in a calm setting</li>
+                        <li>Pressure discussed to suit your comfort</li>
+                        <li>Enquire about treatment details and rates</li>
+                    </ul>
+                    <a class="btn btn-whatsapp py-2 px-4" href="https://wa.me/918296934892?text=Hi%2C%20I%20found%20Neethus%20Wellness%20Spa%20Madiwala%20through%20your%20website.%20I%20would%20like%20to%20know%20more%20about%20your%20massage%20services%2C%20spa%20packages%2C%20prices%20and%20availability.">Whatsapp Now</a>
+                    <a class="btn btn-call py-2 px-4 ms-2" href="tel:+918296934892">Call Now</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid py-5">
+        <div class="container">
+            <div class="row g-5 align-items-center">
+                <!-- Text Column -->
+                <div class="col-lg-6 order-2 order-lg-1 wow fadeIn" data-wow-delay="0.1s">
+                    <h2 class="mb-4 wow fadeInUp" data-wow-delay="0.1s" style="color: #ffffff;"><a href="aroma-massage.html" style="color:inherit; text-decoration:none;"><span class="fw-light luxury-highlight">Aroma </span>Massage</a></h2>
+                    <p class="mb-4">
+                        Enjoy Aroma Massage at Neethus Wellness Spa on Hosur Road, Madiwala. Gentle massage movements and aromatic oils create a soothing sensory experience in a peaceful spa setting. Contact us for current treatment details and appointment availability.
+                    </p>
+                    <ul class="mb-4 text-white-50">
+                        <li>Gentle, flowing massage movements</li>
+                        <li>Aromatic oils incorporated into the treatment</li>
+                        <li>Pressure and pace discussed for comfort</li>
+                        <li>A calming sensory spa experience</li>
+                        <li>Treatment preferences shared before the session</li>
+                        <li>Ask our reception about current rates</li>
+                    </ul>
+                    <a class="btn btn-whatsapp py-2 px-4" href="https://wa.me/918296934892?text=Hi%2C%20I%20found%20Neethus%20Wellness%20Spa%20Madiwala%20through%20your%20website.%20I%20would%20like%20to%20know%20more%20about%20your%20massage%20services%2C%20spa%20packages%2C%20prices%20and%20availability.">Whatsapp Now</a>
+                    <a class="btn btn-call py-2 px-4 ms-2" href="tel:+918296934892">Call Now</a>
+                </div>
+
+                <!-- Image Column -->
+                <div class="col-lg-6 order-1 order-lg-2 wow fadeIn" data-wow-delay="0.1s">
+                    <a href="aroma-massage.html"><img class="img-fluid animated pulse infinite" src="img/aroma-massage.png" alt="Aroma Massage" loading="lazy"></a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid py-5">
+        <div class="container">
+            <div class="row g-5 align-items-center">
+                <div class="col-lg-6 wow fadeIn" data-wow-delay="0.1s">
+                    <a href="thai-massage.html"><img class="img-fluid animated pulse infinite" src="img/thai-sport-massage_thai.png" alt="Thai massage treatment" loading="lazy"></a>
+                </div>
+                <div class="col-lg-6 wow fadeIn" data-wow-delay="0.1s">
+                    <h2 class="mb-4 wow fadeInUp luxury-highlight" data-wow-delay="0.1s"><a href="thai-massage.html" style="color:inherit; text-decoration:none;"><span class="fw-light">Thai </span>Massage</a></h2>
+                    <p class="mb-4">Discover Thai Massage at our Madiwala spa on Hosur Road. Inspired by traditional Thai massage, this treatment may combine controlled pressure and assisted stretching, with the approach discussed around your comfort and movement preferences.</p>
+                    <ul class="mb-4 text-white-50">
+                        <li>Inspired by traditional Thai massage</li>
+                        <li>Controlled pressure may be included</li>
+                        <li>Assisted stretching may be included</li>
+                        <li>Approach discussed around your comfort</li>
+                        <li>A distinctive, active massage experience</li>
+                        <li>Ask us about treatment details</li>
+                    </ul>
+                    <a class="btn btn-whatsapp py-2 px-4" href="https://wa.me/918296934892?text=Hi%2C%20I%20found%20Neethus%20Wellness%20Spa%20Madiwala%20through%20your%20website.%20I%20would%20like%20to%20know%20more%20about%20your%20massage%20services%2C%20spa%20packages%2C%20prices%20and%20availability.">Whatsapp Now</a>
+                    <a class="btn btn-call py-2 px-4 ms-2" href="tel:+918296934892">Call Now</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid py-5">
+        <div class="container">
+            <div class="row g-5 align-items-center">
+                <!-- Text Column -->
+                <div class="col-lg-6 order-2 order-lg-1 wow fadeIn" data-wow-delay="0.1s">
+                        <h2 class="mb-4 wow fadeInUp" data-wow-delay="0.1s" style="color: #ffffff;"><a href="swedish-massage.html" style="color:inherit; text-decoration:none;"><span class="fw-light luxury-highlight">Swedish </span>Massage</a></h2>
+                    <p class="mb-4">
+                        Swedish Massage at Neethus Wellness Spa, Madiwala, uses smooth, flowing movements and comfortable pressure for a calm, classic massage experience. Visit us on Hosur Road and ask about treatment details, rates and appointment availability.
+                    </p>
+                    <ul class="mb-4 text-white-50">
+                        <li>Smooth, flowing massage movements</li>
+                        <li>Comfortable pressure options</li>
+                        <li>A classic massage style</li>
+                        <li>Calm and unhurried spa setting</li>
+                        <li>Treatment preferences discussed</li>
+                        <li>Enquire about current rates</li>
+                    </ul>
+                    <a class="btn btn-whatsapp py-2 px-4" href="https://wa.me/918296934892?text=Hi%2C%20I%20found%20Neethus%20Wellness%20Spa%20Madiwala%20through%20your%20website.%20I%20would%20like%20to%20know%20more%20about%20your%20massage%20services%2C%20spa%20packages%2C%20prices%20and%20availability.">Whatsapp Now</a>
+                    <a class="btn btn-call py-2 px-4 ms-2" href="tel:+918296934892">Call Now</a>
+                </div>
+
+                <!-- Image Column -->
+                <div class="col-lg-6 order-1 order-lg-2 wow fadeIn" data-wow-delay="0.1s">
+                    <a href="swedish-massage.html"><img class="img-fluid animated pulse infinite" src="img/swedish_massage_arabic.png" alt="Swedish Massage treatment" loading="lazy"></a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid py-5">
+        <div class="container">
+            <div class="row g-5 align-items-center">
+                <div class="col-lg-6 wow fadeIn" data-wow-delay="0.1s">
+                    <a href="deep-tissue-massage.html"><img class="img-fluid animated pulse infinite" src="img/deep_tissue_tamil.png" alt="Deep Tissue Massage treatment" loading="lazy"></a>
+                </div>
+                <div class="col-lg-6 wow fadeIn" data-wow-delay="0.1s">
+                    <h2 class="mb-4 wow fadeInUp luxury-highlight" data-wow-delay="0.1s"><a href="deep-tissue-massage.html" style="color:inherit; text-decoration:none;"><span class="fw-light">Deep Tissue </span>Massage</a></h2>
+                    <p class="mb-4">Deep Tissue Massage in Madiwala offers focused, controlled pressure across deeper muscle areas for guests who prefer a more intensive massage. Discuss your comfort and pressure preferences with the therapist at our Hosur Road spa.</p>
+                    <ul class="mb-4 text-white-50">
+                        <li>Focused massage movements</li>
+                        <li>Controlled pressure discussed beforehand</li>
+                        <li>Deeper muscle areas addressed according to comfort</li>
+                        <li>A more intensive massage experience</li>
+                        <li>Treatment pace adjusted to your feedback</li>
+                        <li>Enquire about appointment availability</li>
+                    </ul>
+                    <a class="btn btn-whatsapp py-2 px-4" href="https://wa.me/918296934892?text=Hi%2C%20I%20found%20Neethus%20Wellness%20Spa%20Madiwala%20through%20your%20website.%20I%20would%20like%20to%20know%20more%20about%20your%20massage%20services%2C%20spa%20packages%2C%20prices%20and%20availability.">Whatsapp Now</a>
+                    <a class="btn btn-call py-2 px-4 ms-2" href="tel:+918296934892">Call Now</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid py-5">
+        <div class="container">
+            <div class="row g-5 align-items-center">
+                <!-- Text Column -->
+                <div class="col-lg-6 order-2 order-lg-1 wow fadeIn" data-wow-delay="0.1s">
+                    <h2 class="mb-4 wow fadeInUp" data-wow-delay="0.1s" style="color: #ffffff;"><a href="four-hand-massage.html" style="color:inherit; text-decoration:none;"><span class="fw-light luxury-highlight">Four Hand </span>Massage</a></h2>
+                    <p class="mb-4">
+                        Experience Four Hand Massage at our premium spa on Hosur Road, Madiwala. Two therapists coordinate their movements to create a distinctive, synchronized massage experience in a calm and comfortable setting.
+                    </p>
+                    <ul class="mb-4 text-white-50">
+                        <li>Two therapists coordinate massage movements</li>
+                        <li>A synchronized treatment rhythm</li>
+                        <li>Pressure preferences discussed in advance</li>
+                        <li>A distinctive, immersive spa experience</li>
+                        <li>Available at our Madiwala spa</li>
+                        <li>Enquire about scheduling and availability</li>
+                    </ul>
+                    <a class="btn btn-whatsapp py-2 px-4" href="https://wa.me/918296934892?text=Hi%2C%20I%20found%20Neethus%20Wellness%20Spa%20Madiwala%20through%20your%20website.%20I%20would%20like%20to%20know%20more%20about%20your%20massage%20services%2C%20spa%20packages%2C%20prices%20and%20availability.">Whatsapp Now</a>
+                    <a class="btn btn-call py-2 px-4 ms-2" href="tel:+918296934892">Call Now</a>
+                </div>
+
+                <!-- Image Column -->
+                <div class="col-lg-6 order-1 order-lg-2 wow fadeIn" data-wow-delay="0.1s">
+                    <a href="four-hand-massage.html"><img class="img-fluid animated pulse infinite" src="img/four_hand_russia_vietnam.png" alt="Four Hand Massage treatment" loading="lazy"></a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid py-5">
+        <div class="container">
+            <div class="row g-5 align-items-center">
+                <div class="col-lg-6 wow fadeIn" data-wow-delay="0.1s">
+                    <a href="hot-stone-massage.html"><img class="img-fluid animated pulse infinite" src="img/hot_stone_egypt.png" alt="Hot Stone Massage treatment" loading="lazy"></a>
+                </div>
+                <div class="col-lg-6 wow fadeIn" data-wow-delay="0.1s">
+                    <h2 class="mb-4 wow fadeInUp luxury-highlight" data-wow-delay="0.1s"><a href="hot-stone-massage.html" style="color:inherit; text-decoration:none;"><span class="fw-light">Hot Stone </span>Massage</a></h2>
+                    <p class="mb-4">Hot Stone Massage at Neethus Wellness Spa in Madiwala incorporates carefully warmed stones into a relaxing massage experience. Visit us on Hosur Road and contact reception to discuss treatment details, heat preferences and appointment availability.</p>
+                    <ul class="mb-4 text-white-50">
+                        <li>Carefully warmed stones used in the massage</li>
+                        <li>Comfort with warmth discussed before treatment</li>
+                        <li>A relaxing, warming spa experience</li>
+                        <li>A distinctive treatment option</li>
+                        <li>Enquire about treatment details</li>
+                        <li>Contact reception for appointments</li>
+                    </ul>
+                    <a class="btn btn-whatsapp py-2 px-4" href="https://wa.me/918296934892?text=Hi%2C%20I%20found%20Neethus%20Wellness%20Spa%20Madiwala%20through%20your%20website.%20I%20would%20like%20to%20know%20more%20about%20your%20massage%20services%2C%20spa%20packages%2C%20prices%20and%20availability.">Whatsapp Now</a>
+                    <a class="btn btn-call py-2 px-4 ms-2" href="tel:+918296934892">Call Now</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid py-5">
+        <div class="container">
+            <div class="row g-5 align-items-center">
+                <!-- Text Column -->
+                <div class="col-lg-6 order-2 order-lg-1 wow fadeIn" data-wow-delay="0.1s">
+                    <h2 class="mb-4 wow fadeInUp" data-wow-delay="0.1s" style="color: #ffffff;"><a href="head-shoulder-massage.html" style="color:inherit; text-decoration:none;"><span class="fw-light luxury-highlight">Head &amp; Shoulder </span>Massage</a></h2>
+                    <p class="mb-4">Enjoy Head &amp; Shoulder Massage at our Hosur Road spa in Madiwala. This focused treatment concentrates on the head, neck and shoulders, with comfortable pressure and a pace that can be discussed before your session.</p>
+                    <ul class="mb-4 text-white-50">
+                    <li>Focus on the head, neck and shoulders</li>
+                    <li>Targeted upper-body massage movements</li>
+                    <li>Pressure discussed for your comfort</li>
+                    <li>A focused, calming experience</li>
+                    <li>On-site treatment on Hosur Road</li>
+                    <li>Enquire about current rates</li>
+                    </ul>
+                    <a class="btn btn-whatsapp py-2 px-4" href="https://wa.me/918296934892?text=Hi%2C%20I%20found%20Neethus%20Wellness%20Spa%20Madiwala%20through%20your%20website.%20I%20would%20like%20to%20know%20more%20about%20your%20massage%20services%2C%20spa%20packages%2C%20prices%20and%20availability.">Whatsapp Now</a>
+                    <a class="btn btn-call py-2 px-4 ms-2" href="tel:+918296934892">Call Now</a>
+                </div>
+
+                <!-- Image Column -->
+                <div class="col-lg-6 order-1 order-lg-2 wow fadeIn" data-wow-delay="0.1s">
+                    <a href="head-shoulder-massage.html"><img class="img-fluid animated pulse infinite" src="img/head_nec_shoulder_pakistani.png" alt="Head and Shoulder Massage treatment" loading="lazy"></a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid py-5">
+        <div class="container">
+            <div class="row g-5 align-items-center">
+                <div class="col-lg-6 wow fadeIn" data-wow-delay="0.1s">
+                    <a href="moroccan-bath-with-massage.html"><img class="img-fluid animated pulse infinite" src="img/moroccan_bath_massage.png" alt="Moroccan Bath with Massage" loading="lazy"></a>
+                </div>
+                <div class="col-lg-6 wow fadeIn" data-wow-delay="0.1s">
+                    <h2 class="mb-4 wow fadeInUp luxury-highlight" data-wow-delay="0.1s"><a href="moroccan-bath-with-massage.html" style="color:inherit; text-decoration:none;"><span class="fw-light">Moroccan Bath </span>with Massage</a></h2>
+                    <p class="mb-4">Experience Moroccan Bath with Massage at Neethus Wellness Spa, Hosur Road, Madiwala. This distinctive spa treatment brings together a Moroccan-inspired bathing experience and relaxing massage in a peaceful, comfortable setting.</p>
+                    <ul class="mb-4 text-white-50">
+                        <li>A Moroccan-inspired bathing experience</li>
+                        <li>Massage included in the treatment</li>
+                        <li>Treatment details discussed before your visit</li>
+                        <li>A calm and comfortable spa setting</li>
+                        <li>Experience the treatment at our Madiwala spa</li>
+                        <li>Ask about current rates and availability</li>
+                    </ul>
+                    <a class="btn btn-whatsapp py-2 px-4" href="https://wa.me/918296934892?text=Hi%2C%20I%20found%20Neethus%20Wellness%20Spa%20Madiwala%20through%20your%20website.%20I%20would%20like%20to%20know%20more%20about%20your%20massage%20services%2C%20spa%20packages%2C%20prices%20and%20availability.">Whatsapp Now</a>
+                    <a class="btn btn-call py-2 px-4 ms-2" href="tel:+918296934892">Call Now</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid py-5">
+        <div class="container">
+            <div class="row g-5 align-items-center">
+                <div class="col-lg-6 order-2 order-lg-1 wow fadeIn" data-wow-delay="0.1s">
+                    <h2 class="mb-4 wow fadeInUp luxury-highlight" data-wow-delay="0.1s"><a href="jacuzzi-bath-with-massage.html" style="color:inherit; text-decoration:none;"><span class="fw-light">Jacuzzi Bath </span>with Massage</a></h2>
+                    <p class="mb-4">Jacuzzi Bath with Massage combines warm-water relaxation and professional massage at our Madiwala spa on Hosur Road. Explore this distinctive spa experience and contact us for treatment details, current rates and appointment availability.</p>
+                    <ul class="mb-4 text-white-50">
+                        <li>Jacuzzi Bath combined with massage</li>
+                        <li>A warm-water relaxation experience</li>
+                        <li>Treatment preferences discussed in advance</li>
+                        <li>A distinctive spa experience</li>
+                        <li>Available at our Hosur Road location</li>
+                        <li>Enquire about current rates and appointments</li>
+                    </ul>
+                    <a class="btn btn-whatsapp py-2 px-4" href="https://wa.me/918296934892?text=Hi%2C%20I%20found%20Neethus%20Wellness%20Spa%20Madiwala%20through%20your%20website.%20I%20would%20like%20to%20know%20more%20about%20your%20massage%20services%2C%20spa%20packages%2C%20prices%20and%20availability.">Whatsapp Now</a>
+                    <a class="btn btn-call py-2 px-4 ms-2" href="tel:+918296934892">Call Now</a>
+                </div>
+                <div class="col-lg-6 order-1 order-lg-2 wow fadeIn" data-wow-delay="0.1s">
+                    <a href="jacuzzi-bath-with-massage.html"><img class="img-fluid animated pulse infinite" src="img/jacuzzi_massage_philippines.png" alt="Jacuzzi Bath with Massage" loading="lazy"></a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Services End -->
+
+    <!-- About Start -->
+    <div class="container-fluid py-5" id="about">
+        <div class="container">
+            <div class="row g-5 justify-content-center text-center">
+                <h2 class="display-4 mb-5 wow fadeInUp" data-wow-delay="0.1s"><span class="fw-light luxury-highlight">Your Premium Wellness Destination</span> <span class="luxury-highlight">in Madiwala, Hosur Road</span></h2>
+                <div class="col-lg-10 wow fadeIn" data-wow-delay="0.1s">
+                    <img class="img-fluid rounded-4 mb-4 about-banner-image" src="img/welcoming_banner-massage_spa_btm_layout_bangalore.png" alt="Neethus Wellness Spa welcome banner" loading="lazy">
+                </div>
+                <div class="col-lg-6 wow fadeIn" data-wow-delay="0.1s">
+                    <h2 class="mb-4 wow fadeInUp" data-wow-delay="0.1s" style="color: #ffffff;">Neethus <span class="fw-light luxury-highlight">Wellness Spa</span></h2>
+                    <p class="mb-4"><strong>Neethus Wellness Spa</strong> is a premium massage and wellness destination on Hosur Road in Madiwala, Bengaluru. Our spa offers a welcoming place to unwind, with a calm atmosphere and attentive customer service.</p>
+                    <p class="mb-4">Choose from Ayurvedic, Aroma, Thai, Swedish, Deep Tissue, Four Hand and Hot Stone Massage, as well as Moroccan Bath with Massage and Jacuzzi Bath with Massage.</p>
+                    <p class="mb-4">Our treatments take place at the Madiwala spa in comfortable surroundings. Contact reception to ask about treatment details, current rates and appointment availability.</p>
+                    <p class="mb-4">Find us on Hosur Road near Hanuman Temple in Old Madiwala, Bengaluru.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- About End -->
+
+    <!-- Gallery Start -->
+    <!-- <div class="container-fluid py-5">
+        <div class="container">
+            <div class="mx-auto text-center wow fadeIn" data-wow-delay="0.1s" style="max-width: 600px;">
+                <h2 class="text-primary mb-3"><span class="fw-light text-dark">Our Spa</span> Gallery</h2>
+            </div>
+            <div class="row g-4 justify-content-center">
+                <div class="col-md-4 col-sm-6">
+                    <img class="img-fluid rounded" src="img/gallery-1.jpeg" alt="Spa Photo 1">
+                </div>
+                <div class="col-md-4 col-sm-6">
+                    <img class="img-fluid rounded" src="img/gallery-2.jpeg" alt="Spa Photo 2">
+                </div>
+                <div class="col-md-4 col-sm-6">
+                    <img class="img-fluid rounded" src="img/gallery-3.jpeg" alt="Spa Photo 3">
+                </div>
+            </div>
+        </div>
+    </div> -->
+    <!-- Gallery End -->
+
+
+    <!-- Google Profile & Gallery Start -->
+    <div class="container-fluid py-5">
+        <div class="container">
+            <div class="row g-5 align-items-center">
+                <div class="col-lg-5 wow fadeIn" data-wow-delay="0.1s">
+                    <div class="google-profile-card">
+                        <span class="eyebrow">Find Us on Google</span>
+                        <h2 class="mb-3" style="color: #ffffff;">Visit Our Spa on Hosur Road, Madiwala</h2>
+                        <p class="mb-4">Get directions to Neethus Wellness Spa near Hanuman Temple in Old Madiwala, Bengaluru, and view our location before your visit.</p>
+                        <p class="mb-2 text-white-50">Hours: 10:00 AM – 11:00 PM (Daily)</p>
+                        <a class="btn btn-primary" href="https://maps.app.goo.gl/XN4dr4R9v1J9Tvg8A" target="_blank" rel="noopener noreferrer"><svg class="location-directions-icon me-2" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.71 3.29a1 1 0 0 0-1.05-.24l-17 7a1 1 0 0 0 .11 1.89l7.15 2.14 2.14 7.15a1 1 0 0 0 1.89.11l7-17a1 1 0 0 0-.24-1.05zM13 17.08l-1.32-4.4 4.7-4.7-1.42-1.42-4.7 4.7-4.4-1.32 12.09-4.98z"/></svg>Get Directions</a>
+                    </div>
+                </div>
+                <div class="col-lg-7 wow fadeIn" data-wow-delay="0.3s">
+                    <div class="image-slider-frame">
+                        <div class="image-slider-track google-profile-gallery">
+                            <div class="image-slide"><img src="img/Google-1.PNG" alt="Neethus Wellness Spa Google profile image 1" loading="lazy"></div>
+                            <div class="image-slide"><img src="img/Google-2.PNG" alt="Neethus Wellness Spa Google profile image 2" loading="lazy"></div>
+                            <div class="image-slide"><img src="img/Google-3.PNG" alt="Neethus Wellness Spa Google profile image 3" loading="lazy"></div>
+                            <div class="image-slide"><img src="img/Google-4.PNG" alt="Neethus Wellness Spa Google profile image 4" loading="lazy"></div>
+                            <div class="image-slide"><img src="img/Google-5.PNG" alt="Neethus Wellness Spa Google profile image 5" loading="lazy"></div>
+                            <div class="image-slide"><img src="img/Google-6.PNG" alt="Neethus Wellness Spa Google profile image 6" loading="lazy"></div>
+                            <div class="image-slide"><img src="img/Google-7.PNG" alt="Neethus Wellness Spa Google profile image 7" loading="lazy"></div>
+                            <div class="image-slide"><img src="img/Google-8.PNG" alt="Neethus Wellness Spa Google profile image 8" loading="lazy"></div>
+                            <div class="image-slide"><img src="img/Google-1.PNG" alt="Neethus Wellness Spa Google profile image 1" loading="lazy"></div>
+                            <div class="image-slide"><img src="img/Google-2.PNG" alt="Neethus Wellness Spa Google profile image 2" loading="lazy"></div>
+                            <div class="image-slide"><img src="img/Google-3.PNG" alt="Neethus Wellness Spa Google profile image 3" loading="lazy"></div>
+                            <div class="image-slide"><img src="img/Google-4.PNG" alt="Neethus Wellness Spa Google profile image 4" loading="lazy"></div>
+                            <div class="image-slide"><img src="img/Google-5.PNG" alt="Neethus Wellness Spa Google profile image 5" loading="lazy"></div>
+                            <div class="image-slide"><img src="img/Google-6.PNG" alt="Neethus Wellness Spa Google profile image 6" loading="lazy"></div>
+                            <div class="image-slide"><img src="img/Google-7.PNG" alt="Neethus Wellness Spa Google profile image 7" loading="lazy"></div>
+                            <div class="image-slide"><img src="img/Google-8.PNG" alt="Neethus Wellness Spa Google profile image 8" loading="lazy"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Google Profile & Gallery End -->
+
+    <!-- Contact Info Start -->
+    <div class="container-fluid py-5" id="contact">
+        <div class="container">
+            <div class="row g-4">
+                <h2 class="display-4 mb-5 text-center wow fadeInUp" data-wow-delay="0.1s"><span class="fw-light">Visit Neethus Wellness Spa on</span> <span class="luxury-highlight">Hosur Road, Madiwala</span></h2>
+                <div class="col-12">
+                    <div class="contact-single-card mx-auto p-4 d-flex flex-column flex-md-row align-items-center justify-content-between" style="max-width:1000px;">
+                        <div class="contact-item text-center text-md-start mb-3 mb-md-0">
+                            <h5 class="contact-label">Phone</h5>
+                            <a href="tel:+918296934892" class="contact-link">+91 82969 34892</a>
+                        </div>
+
+                        <div class="contact-item text-center text-md-start mb-3 mb-md-0">
+                            <h5 class="contact-label">Email</h5>
+                            <a href="mailto:neethuswellness92@gmail.com" class="contact-link">neethuswellness92@gmail.com</a>
+                        </div>
+
+                        <div class="contact-item text-center text-md-start">
+                            <h5 class="contact-label">Address</h5>
+                            <a class="contact-link location-address-link" href="https://maps.app.goo.gl/XN4dr4R9v1J9Tvg8A" target="_blank" rel="noopener noreferrer" aria-label="Open Neethus Wellness Spa address in Google Maps">First Floor, 73/1-2, Hosur Road, Near Hanuman Temple, Old Madiwala, Madiwala, BTM 1st Stage, Bengaluru, Karnataka 560068</a>
+                        </div>
+                    </div>
+                </div>
+            
+            </div>
+        </div>
+    </div>
+    <!-- Contact Info End -->
+
+
+    <!-- Contact Start -->
+    <div class="container-fluid py-5">
+        <div class="container">
+            <div class="mx-auto wow fadeIn text-center" data-wow-delay="0.1s" style="max-width: 600px;">
+                <h2 class="mb-5 wow fadeInUp" data-wow-delay="0.1s" style="color: #ffffff;"><span class="fw-light luxury-highlight">Find Us Near Hanuman Temple</span> in Old Madiwala</h2>
+            </div>
+            <div class="row g-3">
+                <div class="col-12 wow fadeIn">
+                    <div class="location-map-frame">
+                        <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3888.7629173515897!2d77.61898649999999!3d12.922953699999999!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bae1515ed2f7711%3A0x86a617bd6bd981b8!2sNeethus%20Wellness%20Spa!5e0!3m2!1sen!2sin!4v1796516992865!5m2!1sen!2sin" title="Neethus Wellness Spa – Hosur Road, Madiwala, Bengaluru" width="100%" height="420" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                    </div>
+                    <div class="text-center mt-3">
+                        <a class="btn btn-primary" href="https://maps.app.goo.gl/XN4dr4R9v1J9Tvg8A" target="_blank" rel="noopener noreferrer"><svg class="location-directions-icon me-2" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.71 3.29a1 1 0 0 0-1.05-.24l-17 7a1 1 0 0 0 .11 1.89l7.15 2.14 2.14 7.15a1 1 0 0 0 1.89.11l7-17a1 1 0 0 0-.24-1.05zM13 17.08l-1.32-4.4 4.7-4.7-1.42-1.42-4.7 4.7-4.4-1.32 12.09-4.98z"/></svg>Get Directions</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Contact End -->
+
+
+    <!-- Footer Start -->
+    <div class="container-fluid bg-white footer" style="position: relative; overflow: hidden;">
+        <div class="container py-5">
+            <div class="row g-5">
+                <div class="col-md-6 col-lg-3 wow fadeIn" data-wow-delay="0.1s">
+                    <a href="index.html" class="d-inline-block mb-3">
+                        <img src="img/neethus-wellness-spa-logo.png" alt="Neethus Wellness Spa" style="width: 180px; max-width: 100%; height: auto; object-fit: contain; display: block;">
+                    </a>
+                    <p class="mb-0"><strong>Neethus Wellness Spa</strong> is a premium massage and wellness destination on Hosur Road, Madiwala, Bengaluru, offering massage treatments, Jacuzzi Bath with Massage and Moroccan Bath with Massage.</p>
+                </div>
+                <div class="col-md-6 col-lg-3 wow fadeIn" data-wow-delay="0.3s">
+                    <h5 class="mb-4">Get In Touch</h5>
+                    <p><a class="location-address-link footer-location-link" href="https://maps.app.goo.gl/XN4dr4R9v1J9Tvg8A" target="_blank" rel="noopener noreferrer" aria-label="Open Neethus Wellness Spa address in Google Maps"><i class="fa fa-map-marker-alt me-3" aria-hidden="true"></i>First Floor, 73/1-2, Hosur Road, Near Hanuman Temple, Old Madiwala, Madiwala, BTM 1st Stage, Bengaluru, Karnataka 560068</a></p>
+                    <p><i class="fa fa-phone-alt me-3"></i>+91 82969 34892</p>
+                    <p><i class="fa fa-envelope me-3"></i>neethuswellness92@gmail.com</p>
+                    <p><i class="fa fa-clock me-3"></i>Hours: 10:00 AM – 11:00 PM (Daily)</p>
+                    <div class="d-flex pt-2">
+                        <a class="btn btn-square btn-outline-primary me-1" href="https://wa.me/918296934892?text=Hi%2C%20I%20found%20Neethus%20Wellness%20Spa%20Madiwala%20through%20your%20website.%20I%20would%20like%20to%20know%20more%20about%20your%20massage%20services%2C%20spa%20packages%2C%20prices%20and%20availability."><i class="fab fa-whatsapp"></i></a>
+                        <a class="btn btn-square btn-outline-primary me-1" href="https://www.facebook.com/profile.php?id=61592902583279" target="_blank" rel="noopener noreferrer"><i class="fab fa-facebook-f"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="container wow fadeIn" data-wow-delay="0.1s">
+            <div class="copyright">
+                <div>
+                    <div class="text-center text-md-start mb-3 mb-md-0">
+                        &copy; <a class="border-bottom" href="#">Neethus Wellness Spa</a>, All Rights Reserved.
+                        <a class="ms-3 border-bottom" href="privacy.html">Privacy Policy</a>
+                        Designed By <a class="border-bottom" href="#">Hotzin Digital</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Footer End -->
+
+
+    <!-- Back to Top -->
+    <a id="scrollToTop" href="#comHead" tabindex="0" aria-label="Go to top" class="jsx-e63528984c55aa75 footer_backtop"><i class="bi bi-arrow-up"></i></a>
+
+    <div id="offerPopup" class="offer-popup" hidden aria-hidden="true">
+        <div class="offer-popup-backdrop" data-offer-popup-backdrop></div>
+        <section class="offer-popup-dialog" role="dialog" aria-modal="true" aria-labelledby="offerPopupTitle" tabindex="-1">
+            <h2 id="offerPopupTitle" class="offer-popup-title">Current spa offer</h2>
+            <button type="button" class="offer-popup-close" data-offer-popup-close aria-label="Close offers">&times;</button>
+            <div class="offer-slider-frame" data-offer-slider-frame aria-label="Spa offers" aria-live="off">
+                <div class="offer-slider-track" data-offer-slider-track></div>
+            </div>
+            <div class="offer-slider-controls" data-offer-slider-controls>
+                <button type="button" class="offer-slider-control" data-offer-previous aria-label="Previous offer">&lsaquo;</button>
+                <div class="offer-slider-dots" data-offer-slider-dots></div>
+                <button type="button" class="offer-slider-control" data-offer-next aria-label="Next offer">&rsaquo;</button>
+            </div>
+            <div class="offer-popup-actions">
+                <a class="btn btn-whatsapp" data-popup-whatsapp data-offer-action="whatsapp" target="_blank" rel="noopener noreferrer">
+                    <i class="fab fa-whatsapp" aria-hidden="true"></i><span>WhatsApp</span>
+                </a>
+                <a class="btn btn-call" data-popup-call data-offer-action="call">
+                    <i class="fa fa-phone" aria-hidden="true"></i><span>Call Now</span>
+                </a>
+            </div>
+            <div class="offer-countdown" data-popup-countdown hidden aria-live="off">
+                <span class="offer-countdown-title">OFFER ENDS IN</span>
+                <div class="offer-countdown-values" data-countdown-values></div>
+            </div>
+        </section>
+    </div>
+
+    <!-- JavaScript Libraries -->
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.1/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="lib/wow/wow.min.js"></script>
+    <script src="lib/easing/easing.min.js"></script>
+    <script src="lib/waypoints/waypoints.min.js"></script>
+    <script src="lib/owlcarousel/owl.carousel.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            var $navbarCollapse = $('#navbarCollapse');
+            var $navbarToggler = $('.navbar-toggler');
+
+            function toggleMenuBodyLock() {
+                if ($navbarCollapse.hasClass('show')) {
+                    $('body').addClass('menu-open');
+                } else {
+                    $('body').removeClass('menu-open');
+                }
+            }
+
+            $navbarCollapse.on('shown.bs.collapse hidden.bs.collapse', function () {
+                toggleMenuBodyLock();
+            });
+
+            $navbarCollapse.on('click', '.nav-link', function () {
+                $navbarCollapse.collapse('hide');
+            });
+
+            $navbarToggler.on('click', function (e) {
+                e.stopPropagation();
+            });
+
+            $(document).on('click', function (e) {
+                if (
+                    $navbarCollapse.hasClass('show') &&
+                    !$navbarCollapse.is(e.target) &&
+                    $navbarCollapse.has(e.target).length === 0 &&
+                    !$navbarToggler.is(e.target) &&
+                    $navbarToggler.has(e.target).length === 0
+                ) {
+                    $navbarCollapse.collapse('hide');
+                }
+            });
+
+            $(window).on('resize', function () {
+                if ($(window).width() >= 992) {
+                    $navbarCollapse.collapse('hide');
+                    $('body').removeClass('menu-open');
+                }
+            });
+        });
+    </script>
+
+    <div class="container-fluid bg-dark py-5">
+        <div class="container text-center text-white-50">
+            <p class="mb-2">
+                <a href="index.html" class="text-white-50 me-3">Home</a>
+                <a href="about.html" class="text-white-50 me-3">About</a>
+                <a href="services.html" class="text-white-50 me-3">Services</a>
+                <a href="gallery.html" class="text-white-50 me-3">Gallery</a>
+                <a href="contact.html" class="text-white-50">Contact</a>
+            </p>
+            <p class="mb-0">© 2026 Neethus Wellness Spa. All rights reserved.</p>
+        </div>
+    </div>
+
+    <!-- Template Javascript -->
+    <script src="js/main.js"></script>
+    <script src="js/offers.js"></script>
+    <script src="js/staff-coverflow.js?v=6"></script>
+</body>
+
+</html>
