@@ -13,11 +13,15 @@
     }
 
     const settings = {
-        frictionPerFrame: 0.935,
-        maxReleaseVelocity: 1,
+        frictionPerFrame: 0.945,
+        maxReleaseVelocity: 0.4,
         minMomentumVelocity: 0.025,
-        maxMomentumDurationMs: 650,
-        snapDurationMs: 260,
+        maxMomentumDurationMs: 700,
+        springStiffness: 160,
+        springDamping: 24,
+        springMass: 1,
+        springPositionTolerance: 0.001,
+        springVelocityTolerance: 0.02,
         activeScale: 1.1,
         sideScale: 0.82,
         farScale: 0.64,
@@ -29,17 +33,18 @@
     let step = 280;
     let cardHeight = 0;
     let isDesktop = false;
-    let wheelFinishTimer = null;
     let clickResetTimer = null;
     let resizeFrame = null;
     let frameId = null;
-    let snapAnimation = null;
     let momentum = null;
+    let spring = null;
     let pointer = null;
-    let pendingWheelDelta = 0;
-    let wheelVelocity = 0;
-    let lastWheelTime = 0;
+    let motionActive = false;
+    let intersectionObserver = null;
+    let activeTouchIds = new Set();
+    let multiTouchActive = false;
     let suppressNextClick = false;
+    let isMounted = false;
 
     slider.classList.add('staff-coverflow');
     slider.setAttribute('role', 'region');
@@ -55,7 +60,7 @@
         if (image) {
             image.draggable = false;
         }
-        cardStates.set(card, { visible: null, active: null, shadowLevel: null });
+        cardStates.set(card, { visible: null, active: null, shadowLevel: null, willChange: null });
     });
 
     function signedDistance(index) {
@@ -86,6 +91,19 @@
 
     function nearestIndex() {
         return ((Math.round(position) % cards.length) + cards.length) % cards.length;
+    }
+
+    function setMotionActive(active) {
+        if (motionActive === active) {
+            return;
+        }
+        motionActive = active;
+        cards.forEach(function (card) {
+            const state = cardStates.get(card);
+            const promote = active && state.visible && !reducedMotion.matches;
+            card.style.willChange = promote ? 'transform, opacity' : 'auto';
+            state.willChange = promote;
+        });
     }
 
     function measure() {
@@ -140,8 +158,12 @@
             if (state.visible !== visible) {
                 card.setAttribute('aria-hidden', visible ? 'false' : 'true');
                 card.inert = !visible;
-                card.style.willChange = visible && !reducedMotion.matches ? 'transform, opacity' : 'auto';
                 state.visible = visible;
+            }
+            const promote = visible && motionActive && !reducedMotion.matches;
+            if (state.willChange !== promote) {
+                card.style.willChange = promote ? 'transform, opacity' : 'auto';
+                state.willChange = promote;
             }
             if (state.shadowLevel !== shadowLevel) {
                 card.style.setProperty('--coverflow-shadow', active
@@ -174,49 +196,50 @@
         }
     }
 
-    function applyWheelMovement() {
-        if (pendingWheelDelta === 0) {
-            return;
-        }
-        position -= pendingWheelDelta / step;
-        pendingWheelDelta = 0;
-        positionCards();
-    }
-
     function renderFrame(now) {
         frameId = null;
         applyPointerMovement();
-        applyWheelMovement();
 
         if (momentum) {
             const elapsed = Math.max(0, now - momentum.lastFrameAt);
             position += momentum.velocity * Math.min(elapsed, 50) / step;
             momentum.velocity *= Math.pow(settings.frictionPerFrame, elapsed / (1000 / 60));
             momentum.lastFrameAt = now;
-            positionCards();
 
             if (now - momentum.startedAt >= settings.maxMomentumDurationMs ||
                 Math.abs(momentum.velocity) < settings.minMomentumVelocity) {
+                const remainingVelocity = momentum.velocity;
                 momentum = null;
-                startSnap(Math.round(position));
-            } else {
-                queueFrame();
+                startSpring(snapTarget(remainingVelocity), remainingVelocity);
+            }
+            positionCards();
+        }
+
+        if (spring) {
+            const elapsed = Math.min(0.05, Math.max(0, now - spring.lastFrameAt) / 1000);
+            spring.lastFrameAt = now;
+            if (elapsed > 0) {
+                const displacement = position - spring.target;
+                const acceleration = (
+                    -settings.springStiffness * displacement -
+                    settings.springDamping * spring.velocity
+                ) / settings.springMass;
+                spring.velocity += acceleration * elapsed;
+                position += spring.velocity * elapsed;
+            }
+            positionCards();
+
+            if (Math.abs(position - spring.target) < settings.springPositionTolerance &&
+                Math.abs(spring.velocity) < settings.springVelocityTolerance) {
+                position = spring.target;
+                spring = null;
+                setMotionActive(false);
+                positionCards();
             }
         }
 
-        if (snapAnimation) {
-            const progress = Math.min(1, (now - snapAnimation.startedAt) / snapAnimation.duration);
-            const eased = 1 - Math.pow(1 - progress, 3);
-            position = snapAnimation.from + (snapAnimation.to - snapAnimation.from) * eased;
-            positionCards();
-
-            if (progress === 1) {
-                position = snapAnimation.to;
-                positionCards();
-                snapAnimation = null;
-            } else {
-                queueFrame();
-            }
+        if (momentum || spring) {
+            queueFrame();
         }
     }
 
@@ -229,24 +252,33 @@
 
     function cancelMotion() {
         momentum = null;
-        snapAnimation = null;
+        spring = null;
         cancelFrame();
     }
 
-    function startSnap(target) {
+    function snapTarget(velocity) {
+        const projectedPosition = position + (velocity * 1000 / step) * 0.2;
+        return Math.round(projectedPosition);
+    }
+
+    function startSpring(target, velocity) {
         momentum = null;
-        if (reducedMotion.matches || Math.abs(target - position) < 0.001) {
-            snapAnimation = null;
+        const springVelocity = velocity * 1000 / step;
+        if (reducedMotion.matches ||
+            (Math.abs(target - position) < settings.springPositionTolerance &&
+                Math.abs(springVelocity) < settings.springVelocityTolerance)) {
+            spring = null;
             position = target;
+            setMotionActive(false);
             positionCards();
             return;
         }
-        snapAnimation = {
-            from: position,
-            to: target,
-            startedAt: performance.now(),
-            duration: settings.snapDurationMs
+        spring = {
+            target: target,
+            velocity: springVelocity,
+            lastFrameAt: performance.now()
         };
+        setMotionActive(true);
         queueFrame();
     }
 
@@ -255,9 +287,12 @@
             -settings.maxReleaseVelocity,
             Math.min(settings.maxReleaseVelocity, velocity)
         );
-        snapAnimation = null;
-        if (reducedMotion.matches || Math.abs(limitedVelocity) < settings.minMomentumVelocity) {
-            startSnap(Math.round(position));
+        if (reducedMotion.matches) {
+            startSpring(Math.round(position), 0);
+            return;
+        }
+        if (Math.abs(limitedVelocity) < settings.minMomentumVelocity) {
+            startSpring(snapTarget(limitedVelocity), limitedVelocity);
             return;
         }
         const now = performance.now();
@@ -266,6 +301,8 @@
             startedAt: now,
             lastFrameAt: now
         };
+        spring = null;
+        setMotionActive(true);
         queueFrame();
     }
 
@@ -294,19 +331,18 @@
         if (event.pointerType === 'mouse' && event.button !== 0) {
             return;
         }
-        if (pointer) {
+        if (event.pointerType === 'touch') {
+            activeTouchIds.add(event.pointerId);
+        }
+        if (multiTouchActive || pointer) {
             return;
         }
-        if (wheelFinishTimer !== null) {
-            window.clearTimeout(wheelFinishTimer);
-            wheelFinishTimer = null;
-        }
-        applyWheelMovement();
         cancelMotion();
-        lastWheelTime = 0;
+        setMotionActive(false);
         slider.classList.remove('is-coverflow-dragging');
         pointer = {
             id: event.pointerId,
+            pointerType: event.pointerType,
             startX: event.clientX,
             startY: event.clientY,
             latestX: event.clientX,
@@ -328,6 +364,7 @@
             }
             pointer.horizontal = true;
             slider.classList.add('is-coverflow-dragging');
+            setMotionActive(true);
             if (slider.setPointerCapture) {
                 slider.setPointerCapture(event.pointerId);
             }
@@ -342,12 +379,11 @@
         queueFrame();
     }
 
-    function flushPointerMovement(event) {
+    function flushPointerMovement() {
         if (!pointer || !pointer.horizontal) {
             return;
         }
         cancelFrame();
-        pointer.latestX = event.clientX;
         applyPointerMovement();
         positionCards();
     }
@@ -364,16 +400,17 @@
     }
 
     function handlePointerUp(event) {
-        if (!pointer || pointer.id !== event.pointerId) {
+        if (multiTouchActive || !pointer || pointer.id !== event.pointerId) {
             return;
         }
         const finishedPointer = pointer;
         const dragged = finishedPointer.horizontal;
-        flushPointerMovement(event);
+        finishedPointer.latestX = event.clientX;
+        flushPointerMovement();
+        pointer = null;
         if (slider.hasPointerCapture && slider.hasPointerCapture(event.pointerId)) {
             slider.releasePointerCapture(event.pointerId);
         }
-        pointer = null;
 
         if (dragged) {
             const lastSample = finishedPointer.samples[finishedPointer.samples.length - 1];
@@ -384,28 +421,65 @@
             slider.classList.remove('is-coverflow-dragging');
             startMomentum(pointerVelocity(finishedPointer.samples));
         } else {
-            startSnap(Math.round(position));
+            startSpring(snapTarget(0), 0);
         }
     }
 
     function handlePointerCancel(event) {
-        if (!pointer || (event && pointer.id !== event.pointerId)) {
+        if (multiTouchActive || !pointer || (event && pointer.id !== event.pointerId)) {
             return;
         }
         const cancelledPointer = pointer;
-        if (cancelledPointer.horizontal && event && Number.isFinite(event.clientX)) {
-            flushPointerMovement(event);
-            const lastSample = cancelledPointer.samples[cancelledPointer.samples.length - 1];
-            if (!lastSample || lastSample.x !== event.clientX) {
-                cancelledPointer.samples.push({ x: event.clientX, time: performance.now() });
-            }
+        const pointerId = cancelledPointer.id;
+        if (event && event.type === 'pointercancel' &&
+            cancelledPointer.horizontal && Number.isFinite(event.clientX)) {
+            cancelledPointer.latestX = event.clientX;
         }
+        flushPointerMovement();
         pointer = null;
-        if (cancelledPointer.horizontal) {
-            slider.classList.remove('is-coverflow-dragging');
-            startMomentum(pointerVelocity(cancelledPointer.samples));
-        } else {
-            startSnap(Math.round(position));
+        if (event && event.type === 'lostpointercapture' &&
+            cancelledPointer.pointerType === 'touch') {
+            activeTouchIds.delete(pointerId);
+        }
+        slider.classList.remove('is-coverflow-dragging');
+        if (slider.hasPointerCapture && slider.hasPointerCapture(pointerId)) {
+            slider.releasePointerCapture(pointerId);
+        }
+        startSpring(snapTarget(0), 0);
+    }
+
+    function cancelPointerInteraction() {
+        if (!pointer) {
+            return;
+        }
+        const pointerId = pointer.id;
+        flushPointerMovement();
+        pointer = null;
+        slider.classList.remove('is-coverflow-dragging');
+        if (slider.hasPointerCapture && slider.hasPointerCapture(pointerId)) {
+            slider.releasePointerCapture(pointerId);
+        }
+    }
+
+    function handleWindowPointerDown(event) {
+        if (event.pointerType !== 'touch' || !pointer ||
+            pointer.pointerType !== 'touch' || pointer.id === event.pointerId) {
+            return;
+        }
+        activeTouchIds.add(event.pointerId);
+        multiTouchActive = true;
+        cancelPointerInteraction();
+        cancelMotion();
+        startSpring(snapTarget(0), 0);
+    }
+
+    function handleWindowPointerEnd(event) {
+        if (event.pointerType !== 'touch') {
+            return;
+        }
+        activeTouchIds.delete(event.pointerId);
+        if (multiTouchActive && activeTouchIds.size === 0) {
+            multiTouchActive = false;
         }
     }
 
@@ -414,14 +488,9 @@
             return;
         }
         event.preventDefault();
-        if (wheelFinishTimer !== null) {
-            window.clearTimeout(wheelFinishTimer);
-            wheelFinishTimer = null;
-        }
-        applyWheelMovement();
         cancelMotion();
         const direction = event.key === 'ArrowRight' ? 1 : -1;
-        startSnap(Math.round(position) + direction);
+        startSpring(Math.round(position) + direction, 0);
     }
 
     function handleDragStart(event) {
@@ -441,54 +510,15 @@
         }
     }
 
-    function normalizedWheelDelta(event) {
-        if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) {
-            return event.deltaX * 16;
-        }
-        if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) {
-            return event.deltaX * slider.clientWidth;
-        }
-        return event.deltaX;
-    }
-
-    function finishWheelInteraction() {
-        wheelFinishTimer = null;
-        applyWheelMovement();
-        lastWheelTime = 0;
-        startMomentum(wheelVelocity);
-        wheelVelocity = 0;
-    }
-
-    function handleWheel(event) {
-        const deltaX = normalizedWheelDelta(event);
-        if (pointer || Math.abs(deltaX) < 2 || Math.abs(deltaX) <= Math.abs(event.deltaY)) {
-            return;
-        }
-        event.preventDefault();
-        if (wheelFinishTimer === null) {
-            cancelMotion();
-        }
-        const now = performance.now();
-        const elapsed = lastWheelTime ? now - lastWheelTime : 16;
-        wheelVelocity = elapsed > 0 ? -deltaX / elapsed : 0;
-        lastWheelTime = now;
-        pendingWheelDelta += deltaX;
-        queueFrame();
-        if (wheelFinishTimer !== null) {
-            window.clearTimeout(wheelFinishTimer);
-        }
-        wheelFinishTimer = window.setTimeout(finishWheelInteraction, 140);
-    }
-
     function handleMotionPreferenceChange() {
         applyPointerMovement();
-        applyWheelMovement();
         cancelMotion();
         if (reducedMotion.matches) {
             if (!pointer) {
                 position = Math.round(position);
             }
         }
+        setMotionActive(false);
         positionCards();
     }
 
@@ -503,11 +533,58 @@
         });
     }
 
-    function destroy() {
-        cancelFrame();
-        if (wheelFinishTimer !== null) {
-            window.clearTimeout(wheelFinishTimer);
+    function settleForBackground() {
+        cancelPointerInteraction();
+        cancelMotion();
+        if (clickResetTimer !== null) {
+            window.clearTimeout(clickResetTimer);
+            clickResetTimer = null;
         }
+        suppressNextClick = false;
+        activeTouchIds.clear();
+        multiTouchActive = false;
+        position = Math.round(position);
+        setMotionActive(false);
+        positionCards();
+    }
+
+    function handleVisibilityChange() {
+        if (document.hidden) {
+            settleForBackground();
+        }
+    }
+
+    function handleIntersection(entries) {
+        const visible = entries.some(function (entry) {
+            return entry.isIntersecting;
+        });
+        if (!visible && (pointer || momentum || spring)) {
+            settleForBackground();
+        }
+    }
+
+    function handlePageHide(event) {
+        if (event.persisted) {
+            settleForBackground();
+            return;
+        }
+        destroy();
+    }
+
+    function handlePageShow(event) {
+        if (!isMounted) {
+            mount();
+        } else if (event.persisted) {
+            measure();
+            positionCards();
+        }
+    }
+
+    function destroy() {
+        if (!isMounted) {
+            return;
+        }
+        settleForBackground();
         if (clickResetTimer !== null) {
             window.clearTimeout(clickResetTimer);
         }
@@ -515,38 +592,62 @@
             window.cancelAnimationFrame(resizeFrame);
         }
         window.removeEventListener('resize', handleResize);
+        window.removeEventListener('pointerdown', handleWindowPointerDown, true);
+        window.removeEventListener('pointerup', handleWindowPointerEnd, true);
+        window.removeEventListener('pointercancel', handleWindowPointerEnd, true);
         slider.removeEventListener('pointerdown', handlePointerDown);
         slider.removeEventListener('pointermove', handlePointerMove);
         slider.removeEventListener('pointerup', handlePointerUp);
         slider.removeEventListener('pointercancel', handlePointerCancel);
         slider.removeEventListener('lostpointercapture', handlePointerCancel);
         slider.removeEventListener('keydown', handleKeydown);
-        slider.removeEventListener('wheel', handleWheel);
         slider.removeEventListener('click', handleClick, true);
         slider.removeEventListener('dragstart', handleDragStart);
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+        if (intersectionObserver) {
+            intersectionObserver.disconnect();
+            intersectionObserver = null;
+        }
         if (typeof reducedMotion.removeEventListener === 'function') {
             reducedMotion.removeEventListener('change', handleMotionPreferenceChange);
         } else if (typeof reducedMotion.removeListener === 'function') {
             reducedMotion.removeListener(handleMotionPreferenceChange);
         }
+        isMounted = false;
     }
 
-    measure();
-    positionCards();
-    slider.addEventListener('pointerdown', handlePointerDown);
-    slider.addEventListener('pointermove', handlePointerMove);
-    slider.addEventListener('pointerup', handlePointerUp);
-    slider.addEventListener('pointercancel', handlePointerCancel);
-    slider.addEventListener('lostpointercapture', handlePointerCancel);
-    slider.addEventListener('keydown', handleKeydown);
-    slider.addEventListener('wheel', handleWheel, { passive: false });
-    slider.addEventListener('click', handleClick, true);
-    slider.addEventListener('dragstart', handleDragStart);
-    window.addEventListener('resize', handleResize, { passive: true });
-    if (typeof reducedMotion.addEventListener === 'function') {
-        reducedMotion.addEventListener('change', handleMotionPreferenceChange);
-    } else if (typeof reducedMotion.addListener === 'function') {
-        reducedMotion.addListener(handleMotionPreferenceChange);
+    function mount() {
+        if (isMounted) {
+            return;
+        }
+        isMounted = true;
+        measure();
+        positionCards();
+        window.addEventListener('pointerdown', handleWindowPointerDown, true);
+        window.addEventListener('pointerup', handleWindowPointerEnd, true);
+        window.addEventListener('pointercancel', handleWindowPointerEnd, true);
+        slider.addEventListener('pointerdown', handlePointerDown);
+        slider.addEventListener('pointermove', handlePointerMove);
+        slider.addEventListener('pointerup', handlePointerUp);
+        slider.addEventListener('pointercancel', handlePointerCancel);
+        slider.addEventListener('lostpointercapture', handlePointerCancel);
+        slider.addEventListener('keydown', handleKeydown);
+        slider.addEventListener('click', handleClick, true);
+        slider.addEventListener('dragstart', handleDragStart);
+        window.addEventListener('resize', handleResize, { passive: true });
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        if ('IntersectionObserver' in window) {
+            intersectionObserver = new IntersectionObserver(handleIntersection);
+            intersectionObserver.observe(slider);
+        }
+        if (typeof reducedMotion.addEventListener === 'function') {
+            reducedMotion.addEventListener('change', handleMotionPreferenceChange);
+        } else if (typeof reducedMotion.addListener === 'function') {
+            reducedMotion.addListener(handleMotionPreferenceChange);
+        }
     }
-    window.addEventListener('pagehide', destroy, { once: true });
+
+    window.addEventListener('pagehide', handlePageHide);
+    window.addEventListener('pageshow', handlePageShow);
+    mount();
 })();

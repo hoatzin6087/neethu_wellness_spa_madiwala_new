@@ -1060,6 +1060,7 @@ img.animated.pulse {
     perspective: 1100px;
     perspective-origin: 50% 45%;
     touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
     overscroll-behavior-x: contain;
     -webkit-tap-highlight-color: transparent;
     user-select: none;
