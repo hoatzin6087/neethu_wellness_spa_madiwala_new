@@ -13,10 +13,11 @@
     }
 
     const settings = {
-        intervalMs: 3000,
-        autoplayDurationMs: 900,
-        settleMinMs: 250,
-        settleMaxMs: 400,
+        frictionPerFrame: 0.935,
+        maxReleaseVelocity: 1,
+        minMomentumVelocity: 0.025,
+        maxMomentumDurationMs: 650,
+        snapDurationMs: 260,
         activeScale: 1.1,
         sideScale: 0.82,
         farScale: 0.64,
@@ -28,15 +29,12 @@
     let step = 280;
     let cardHeight = 0;
     let isDesktop = false;
-    let autoplayTimer = null;
     let wheelFinishTimer = null;
     let clickResetTimer = null;
     let resizeFrame = null;
     let frameId = null;
-    let animation = null;
-    let intersectionObserver = null;
-    let isVisible = false;
-    let isInteracting = false;
+    let snapAnimation = null;
+    let momentum = null;
     let pointer = null;
     let pendingWheelDelta = 0;
     let wheelVelocity = 0;
@@ -190,20 +188,32 @@
         applyPointerMovement();
         applyWheelMovement();
 
-        if (animation) {
-            const progress = Math.min(1, (now - animation.startedAt) / animation.duration);
+        if (momentum) {
+            const elapsed = Math.max(0, now - momentum.lastFrameAt);
+            position += momentum.velocity * Math.min(elapsed, 50) / step;
+            momentum.velocity *= Math.pow(settings.frictionPerFrame, elapsed / (1000 / 60));
+            momentum.lastFrameAt = now;
+            positionCards();
+
+            if (now - momentum.startedAt >= settings.maxMomentumDurationMs ||
+                Math.abs(momentum.velocity) < settings.minMomentumVelocity) {
+                momentum = null;
+                startSnap(Math.round(position));
+            } else {
+                queueFrame();
+            }
+        }
+
+        if (snapAnimation) {
+            const progress = Math.min(1, (now - snapAnimation.startedAt) / snapAnimation.duration);
             const eased = 1 - Math.pow(1 - progress, 3);
-            position = animation.from + (animation.to - animation.from) * eased;
+            position = snapAnimation.from + (snapAnimation.to - snapAnimation.from) * eased;
             positionCards();
 
             if (progress === 1) {
-                position = animation.to;
+                position = snapAnimation.to;
                 positionCards();
-                const complete = animation.complete;
-                animation = null;
-                if (complete) {
-                    complete();
-                }
+                snapAnimation = null;
             } else {
                 queueFrame();
             }
@@ -217,71 +227,46 @@
         }
     }
 
-    function cancelAnimation() {
-        animation = null;
+    function cancelMotion() {
+        momentum = null;
+        snapAnimation = null;
+        cancelFrame();
     }
 
-    function animateTo(target, duration, complete) {
-        cancelAnimation();
-        if (reducedMotion.matches || duration <= 0 || target === position) {
+    function startSnap(target) {
+        momentum = null;
+        if (reducedMotion.matches || Math.abs(target - position) < 0.001) {
+            snapAnimation = null;
             position = target;
             positionCards();
-            if (complete) {
-                complete();
-            }
             return;
         }
-        animation = {
+        snapAnimation = {
             from: position,
             to: target,
             startedAt: performance.now(),
-            duration: duration,
-            complete: complete
+            duration: settings.snapDurationMs
         };
         queueFrame();
     }
 
-    function finishInteraction() {
-        isInteracting = false;
-        slider.classList.remove('is-coverflow-dragging');
-        startAutoplay();
-    }
-
-    function settle(velocity) {
-        const projectedPosition = position + Math.max(-0.65, Math.min(0.65, velocity * 0.12));
-        const target = Math.round(projectedPosition);
-        const distance = Math.abs(target - position);
-        const duration = reducedMotion.matches
-            ? 0
-            : Math.min(settings.settleMaxMs, Math.max(settings.settleMinMs, 250 + distance * 150));
-        animateTo(target, duration, finishInteraction);
-    }
-
-    function stopAutoplay() {
-        if (autoplayTimer !== null) {
-            window.clearInterval(autoplayTimer);
-            autoplayTimer = null;
-        }
-    }
-
-    function canAutoplay() {
-        return isVisible && !document.hidden && !isInteracting && !reducedMotion.matches && cards.length > 1;
-    }
-
-    function startAutoplay() {
-        stopAutoplay();
-        if (!canAutoplay()) {
+    function startMomentum(velocity) {
+        const limitedVelocity = Math.max(
+            -settings.maxReleaseVelocity,
+            Math.min(settings.maxReleaseVelocity, velocity)
+        );
+        snapAnimation = null;
+        if (reducedMotion.matches || Math.abs(limitedVelocity) < settings.minMomentumVelocity) {
+            startSnap(Math.round(position));
             return;
         }
-        autoplayTimer = window.setInterval(function () {
-            animateTo(Math.round(position) + 1, settings.autoplayDurationMs);
-        }, settings.intervalMs);
-    }
-
-    function beginInteraction() {
-        isInteracting = true;
-        stopAutoplay();
-        cancelAnimation();
+        const now = performance.now();
+        momentum = {
+            velocity: limitedVelocity,
+            startedAt: now,
+            lastFrameAt: now
+        };
+        queueFrame();
     }
 
     function pointerVelocity(samples) {
@@ -289,6 +274,10 @@
             return 0;
         }
         const newest = samples[samples.length - 1];
+        const sampleAge = performance.now() - newest.time;
+        if (sampleAge >= 100) {
+            return 0;
+        }
         let oldest = newest;
         for (let index = samples.length - 2; index >= 0; index -= 1) {
             oldest = samples[index];
@@ -297,7 +286,8 @@
             }
         }
         const elapsed = newest.time - oldest.time;
-        return elapsed > 0 ? (newest.x - oldest.x) / elapsed / step * 1000 : 0;
+        const recentVelocity = elapsed > 0 ? (newest.x - oldest.x) / elapsed : 0;
+        return recentVelocity * (1 - sampleAge / 100);
     }
 
     function handlePointerDown(event) {
@@ -307,7 +297,14 @@
         if (pointer) {
             return;
         }
-        beginInteraction();
+        if (wheelFinishTimer !== null) {
+            window.clearTimeout(wheelFinishTimer);
+            wheelFinishTimer = null;
+        }
+        applyWheelMovement();
+        cancelMotion();
+        lastWheelTime = 0;
+        slider.classList.remove('is-coverflow-dragging');
         pointer = {
             id: event.pointerId,
             startX: event.clientX,
@@ -317,9 +314,6 @@
             horizontal: false,
             samples: [{ x: event.clientX, time: performance.now() }]
         };
-        if (event.pointerType === 'mouse') {
-            slider.setPointerCapture(event.pointerId);
-        }
     }
 
     function handlePointerMove(event) {
@@ -334,7 +328,7 @@
             }
             pointer.horizontal = true;
             slider.classList.add('is-coverflow-dragging');
-            if (event.pointerType !== 'mouse' && slider.setPointerCapture) {
+            if (slider.setPointerCapture) {
                 slider.setPointerCapture(event.pointerId);
             }
         }
@@ -382,12 +376,15 @@
         pointer = null;
 
         if (dragged) {
-            finishedPointer.samples.push({ x: event.clientX, time: performance.now() });
+            const lastSample = finishedPointer.samples[finishedPointer.samples.length - 1];
+            if (!lastSample || lastSample.x !== event.clientX) {
+                finishedPointer.samples.push({ x: event.clientX, time: performance.now() });
+            }
             suppressClick();
             slider.classList.remove('is-coverflow-dragging');
-            settle(pointerVelocity(finishedPointer.samples));
+            startMomentum(pointerVelocity(finishedPointer.samples));
         } else {
-            finishInteraction();
+            startSnap(Math.round(position));
         }
     }
 
@@ -398,14 +395,17 @@
         const cancelledPointer = pointer;
         if (cancelledPointer.horizontal && event && Number.isFinite(event.clientX)) {
             flushPointerMovement(event);
-            cancelledPointer.samples.push({ x: event.clientX, time: performance.now() });
+            const lastSample = cancelledPointer.samples[cancelledPointer.samples.length - 1];
+            if (!lastSample || lastSample.x !== event.clientX) {
+                cancelledPointer.samples.push({ x: event.clientX, time: performance.now() });
+            }
         }
         pointer = null;
         if (cancelledPointer.horizontal) {
             slider.classList.remove('is-coverflow-dragging');
-            settle(pointerVelocity(cancelledPointer.samples));
+            startMomentum(pointerVelocity(cancelledPointer.samples));
         } else {
-            finishInteraction();
+            startSnap(Math.round(position));
         }
     }
 
@@ -414,9 +414,14 @@
             return;
         }
         event.preventDefault();
-        beginInteraction();
+        if (wheelFinishTimer !== null) {
+            window.clearTimeout(wheelFinishTimer);
+            wheelFinishTimer = null;
+        }
+        applyWheelMovement();
+        cancelMotion();
         const direction = event.key === 'ArrowRight' ? 1 : -1;
-        animateTo(Math.round(position) + direction, reducedMotion.matches ? 0 : settings.settleMinMs, finishInteraction);
+        startSnap(Math.round(position) + direction);
     }
 
     function handleDragStart(event) {
@@ -449,21 +454,23 @@
     function finishWheelInteraction() {
         wheelFinishTimer = null;
         applyWheelMovement();
-        settle(wheelVelocity);
+        lastWheelTime = 0;
+        startMomentum(wheelVelocity);
+        wheelVelocity = 0;
     }
 
     function handleWheel(event) {
         const deltaX = normalizedWheelDelta(event);
-        if (Math.abs(deltaX) < 2 || Math.abs(deltaX) <= Math.abs(event.deltaY)) {
+        if (pointer || Math.abs(deltaX) < 2 || Math.abs(deltaX) <= Math.abs(event.deltaY)) {
             return;
         }
         event.preventDefault();
-        if (!isInteracting) {
-            beginInteraction();
+        if (wheelFinishTimer === null) {
+            cancelMotion();
         }
         const now = performance.now();
         const elapsed = lastWheelTime ? now - lastWheelTime : 16;
-        wheelVelocity = elapsed > 0 ? (-deltaX / step) / elapsed * 1000 : 0;
+        wheelVelocity = elapsed > 0 ? -deltaX / elapsed : 0;
         lastWheelTime = now;
         pendingWheelDelta += deltaX;
         queueFrame();
@@ -473,18 +480,16 @@
         wheelFinishTimer = window.setTimeout(finishWheelInteraction, 140);
     }
 
-    function handleVisibilityChange() {
-        startAutoplay();
-    }
-
     function handleMotionPreferenceChange() {
+        applyPointerMovement();
+        applyWheelMovement();
+        cancelMotion();
         if (reducedMotion.matches) {
-            stopAutoplay();
-            cancelAnimation();
-            position = Math.round(position);
+            if (!pointer) {
+                position = Math.round(position);
+            }
         }
         positionCards();
-        startAutoplay();
     }
 
     function handleResize() {
@@ -498,23 +503,7 @@
         });
     }
 
-    function observeVisibility() {
-        if (!('IntersectionObserver' in window)) {
-            isVisible = true;
-            startAutoplay();
-            return;
-        }
-        intersectionObserver = new IntersectionObserver(function (entries) {
-            isVisible = entries.some(function (entry) {
-                return entry.isIntersecting;
-            });
-            startAutoplay();
-        }, { threshold: 0.12 });
-        intersectionObserver.observe(slider);
-    }
-
     function destroy() {
-        stopAutoplay();
         cancelFrame();
         if (wheelFinishTimer !== null) {
             window.clearTimeout(wheelFinishTimer);
@@ -525,11 +514,7 @@
         if (resizeFrame !== null) {
             window.cancelAnimationFrame(resizeFrame);
         }
-        if (intersectionObserver) {
-            intersectionObserver.disconnect();
-        }
         window.removeEventListener('resize', handleResize);
-        document.removeEventListener('visibilitychange', handleVisibilityChange);
         slider.removeEventListener('pointerdown', handlePointerDown);
         slider.removeEventListener('pointermove', handlePointerMove);
         slider.removeEventListener('pointerup', handlePointerUp);
@@ -558,12 +543,10 @@
     slider.addEventListener('click', handleClick, true);
     slider.addEventListener('dragstart', handleDragStart);
     window.addEventListener('resize', handleResize, { passive: true });
-    document.addEventListener('visibilitychange', handleVisibilityChange);
     if (typeof reducedMotion.addEventListener === 'function') {
         reducedMotion.addEventListener('change', handleMotionPreferenceChange);
     } else if (typeof reducedMotion.addListener === 'function') {
         reducedMotion.addListener(handleMotionPreferenceChange);
     }
     window.addEventListener('pagehide', destroy, { once: true });
-    observeVisibility();
 })();

@@ -1,41 +1,44 @@
 (function ($) {
     "use strict";
 
-    // Spinner
-    var spinner = function () {
-        setTimeout(function () {
-            if ($('#spinner').length > 0) {
-                $('#spinner').removeClass('show');
-            }
-        }, 1);
-    };
-    spinner();
-    
-    
     // Initiate the wowjs
     if (typeof WOW !== 'undefined') {
         new WOW().init();
     }
 
+    var stickyNav = $('.sticky-top');
+    var topButtons = $('.back-to-top, #scrollToTop, .footer_backtop');
+    var stickyIsVisible = null;
+    var topButtonsAreVisible = null;
+    var scrollFrame = null;
 
-    // Sticky Navbar
-    $(window).scroll(function () {
-        if ($(this).scrollTop() > 300) {
-            $('.sticky-top').addClass('bg-primary shadow-sm').css('top', '0px');
-        } else {
-            $('.sticky-top').removeClass('bg-primary shadow-sm').css('top', '-150px');
+    function updateScrollElements() {
+        scrollFrame = null;
+        var scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+        var showStickyNav = scrollTop > 300;
+        var showTopButtons = scrollTop > 100;
+
+        if (showStickyNav !== stickyIsVisible) {
+            stickyNav
+                .toggleClass('bg-primary shadow-sm', showStickyNav)
+                .css('top', showStickyNav ? '0px' : '-150px');
+            stickyIsVisible = showStickyNav;
         }
-    });
-    
-    
-    // Back to top button (supports legacy .back-to-top and new #scrollToTop)
-    $(window).on('scroll.backtop', function () {
-        if ($(this).scrollTop() > 100) {
-            $('.back-to-top, #scrollToTop, .footer_backtop').fadeIn('slow');
-        } else {
-            $('.back-to-top, #scrollToTop, .footer_backtop').fadeOut('slow');
+
+        if (showTopButtons !== topButtonsAreVisible) {
+            topButtons.stop(true, true)[showTopButtons ? 'fadeIn' : 'fadeOut']('slow');
+            topButtonsAreVisible = showTopButtons;
         }
-    });
+    }
+
+    function scheduleScrollUpdate() {
+        if (scrollFrame === null) {
+            scrollFrame = window.requestAnimationFrame(updateScrollElements);
+        }
+    }
+
+    window.addEventListener('scroll', scheduleScrollUpdate, { passive: true });
+    updateScrollElements();
 
     // click handler for both
     $(document).on('click', '#scrollToTop, .back-to-top, .footer_backtop', function (e) {
@@ -50,59 +53,6 @@
     });
 
 
-    // Countdown Timer
-    function countDownTimer() {	
-        var endTime = new Date("31 December 2023 10:00:00 GMT+00:00");
-        endTime = (Date.parse(endTime) / 1000);
-
-        var now = new Date();
-        now = (Date.parse(now) / 1000);
-
-        var timeLeft = endTime - now;
-
-        var days = Math.floor(timeLeft / 86400);
-        var hours = Math.floor((timeLeft - (days * 86400)) / 3600);
-        var minutes = Math.floor((timeLeft - (days * 86400) - (hours * 3600)) / 60);
-        var seconds = Math.floor((timeLeft - (days * 86400) - (hours * 3600) - (minutes * 60)));
-
-        if (days < "10") {
-            days = "0" + days;
-        }
-        if (hours < "10") {
-            hours = "0" + hours;
-        }
-        if (minutes < "10") {
-            minutes = "0" + minutes;
-        }
-        if (seconds < "10") {
-            seconds = "0" + seconds;
-        }
-
-        $("#cdt-days").html(days + "<span>-Days-</span>");
-        $("#cdt-hours").html(hours + "<span>-Hours-</span>");
-        $("#cdt-minutes").html(minutes + "<span>-Mins-</span>");
-        $("#cdt-seconds").html(seconds + "<span>-Secs-</span>");
-
-    }
-
-    if ($('#cdt-days, #cdt-hours, #cdt-minutes, #cdt-seconds').length) {
-        setInterval(function () {
-            countDownTimer();
-        }, 1000);
-    }
-
-
-    // Testimonials carousel
-    $('.testimonial-carousel').owlCarousel({
-        autoplay: true,
-        smartSpeed: 1000,
-        loop: true,
-        nav: false,
-        dots: true,
-        items: 1,
-        dotsData: true,
-    });
-    
 })(jQuery);
 
 // Central WhatsApp enquiry links and consistent brand icons
@@ -330,13 +280,15 @@
             var src = item.src || '';
             var nationality = item.nationality || '';
             var name = item.name || '';
+            var width = item.width || 1092;
+            var height = item.height || 1538;
             var alt = item.alt || (name ? name + ', massage therapist at Neethus Wellness Spa, Madiwala, Hosur Road, Bengaluru' : 'Staff image preview');
 
             var html = '<div class="image-modal-wrapper position-relative">';
             if (this.images.length > 1) {
                 html += '<div class="image-modal-nav prev" role="button" aria-label="Previous">‹</div>';
             }
-            html += '<img src="' + src + '" alt="' + alt + '" class="img-fluid" style="max-height:80vh; width:auto; display:block;">';
+            html += '<img src="' + src + '" alt="' + alt + '" width="' + width + '" height="' + height + '" loading="eager" decoding="async" fetchpriority="high" class="img-fluid" style="max-height:80vh; width:auto; display:block;">';
             if (this.images.length > 1) {
                 html += '<div class="image-modal-nav next" role="button" aria-label="Next">›</div>';
             }
@@ -436,18 +388,21 @@
 
             $cards.each(function () {
                 var $c = $(this);
-                var src = $c.find('img').attr('src') || '';
+                var $image = $c.find('img');
+                var src = $image.attr('data-full') || $image.attr('src') || '';
                 if (!src || seenSources[src]) return;
                 seenSources[src] = true;
                 images.push({
                     src: src,
-                    alt: $c.find('img').attr('alt') || '',
+                    alt: $image.attr('alt') || '',
+                    width: 1086,
+                    height: 1448,
                     nationality: $c.find('.staff-nationality').text().trim() || '',
                     name: $c.find('.staff-name').text().trim() || ''
                 });
             });
 
-            var clickedSrc = $(this).attr('src');
+            var clickedSrc = $(this).attr('data-full') || $(this).attr('src');
             var startIndex = 0;
             for (var i = 0; i < images.length; i++) {
                 if (images[i].src === clickedSrc) { startIndex = i; break; }
@@ -463,10 +418,15 @@
             var images = [];
 
             $imgs.each(function () {
-                images.push({ src: $(this).attr('src') });
+                images.push({
+                    src: $(this).attr('data-full') || $(this).attr('src'),
+                    alt: $(this).attr('alt') || '',
+                    width: 1092,
+                    height: 1538
+                });
             });
 
-            var clickedSrc = $(this).attr('src');
+            var clickedSrc = $(this).attr('data-full') || $(this).attr('src');
             var startIndex = 0;
             for (var i = 0; i < images.length; i++) {
                 if (images[i].src === clickedSrc) { startIndex = i; break; }

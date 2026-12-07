@@ -8,7 +8,8 @@
             {
                 id: 'full-body-massage-25-off',
                 order: 1,
-                image: 'img/popup-1-offer-image.png',
+                image: 'img/optimized/offers/popup-one-1254.jpg',
+                srcset: 'img/optimized/offers/popup-one-800.jpg 800w, img/optimized/offers/popup-one-1254.jpg 1254w',
                 title: 'Full Body Massage — 25% Off',
                 alt: '25% off Full Body Massage special offer at Neethus Wellness Spa',
                 whatsappMessage: 'Hi, I saw your 25% off Full Body Massage offer on your website. I’d like to know more about this offer.',
@@ -18,7 +19,8 @@
             {
                 id: 'jacuzzi-bath-massage-25-off',
                 order: 2,
-                image: 'img/popup-2-offer-image.png',
+                image: 'img/optimized/offers/popup-two-1254.jpg',
+                srcset: 'img/optimized/offers/popup-two-800.jpg 800w, img/optimized/offers/popup-two-1254.jpg 1254w',
                 title: 'Jacuzzi Bath with Massage — 25% Off',
                 alt: '25% off Jacuzzi Bath with Massage special offer at Neethus Wellness Spa',
                 whatsappMessage: 'Hi, I saw your 25% off Jacuzzi Bath with Massage offer on your website. I’d like to know more about this offer.',
@@ -28,7 +30,8 @@
             {
                 id: 'moroccan-bath-massage-25-off',
                 order: 3,
-                image: 'img/popup-3-offer-image.jpg',
+                image: 'img/optimized/offers/popup-three-1254.jpg',
+                srcset: 'img/optimized/offers/popup-three-800.jpg 800w, img/optimized/offers/popup-three-1254.jpg 1254w',
                 title: 'Moroccan Bath with Massage — 25% Off',
                 alt: '25% off Moroccan Bath with Massage special offer at Neethus Wellness Spa',
                 whatsappMessage: 'Hi, I saw your 25% off Moroccan Bath with Massage offer on your website. I’d like to know more about this offer.',
@@ -248,11 +251,14 @@
             const imageFrame = document.createElement('div');
             imageFrame.className = 'offer-card-image';
             const image = document.createElement('img');
-            image.src = offer.image;
+            image.srcset = offer.srcset;
+            image.sizes = '(min-width: 992px) 360px, (min-width: 768px) 50vw, 100vw';
             image.alt = offer.alt;
             image.width = 1254;
             image.height = 1254;
             image.loading = 'lazy';
+            image.decoding = 'async';
+            image.src = offer.image;
             imageFrame.appendChild(image);
 
             const actions = document.createElement('div');
@@ -342,11 +348,14 @@
             slide.setAttribute('role', 'group');
             slide.setAttribute('aria-label', 'Offer ' + (index + 1) + ' of ' + popupOffers.length + ': ' + offer.title);
             const image = document.createElement('img');
-            image.src = offer.image;
+            image.srcset = offer.srcset;
+            image.sizes = '(min-width: 768px) 700px, 92vw';
             image.alt = offer.alt;
             image.width = 1254;
             image.height = 1254;
-            image.fetchPriority = index === 0 ? 'high' : 'auto';
+            image.loading = 'lazy';
+            image.decoding = 'async';
+            image.src = offer.image;
             slide.appendChild(image);
             sliderTrack.appendChild(slide);
 
