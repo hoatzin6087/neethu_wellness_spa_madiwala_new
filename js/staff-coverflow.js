@@ -12,39 +12,73 @@
         return;
     }
 
+    const STATES = Object.freeze({
+        AUTO_ROTATING: 'AUTO_ROTATING',
+        TOUCH_PAUSED: 'TOUCH_PAUSED',
+        MANUAL_DRAGGING: 'MANUAL_DRAGGING',
+        INERTIA: 'INERTIA',
+        RESUMING_AUTO_ROTATION: 'RESUMING_AUTO_ROTATION',
+        SUSPENDED: 'SUSPENDED',
+        USER_PAUSED: 'USER_PAUSED'
+    });
     const settings = {
-        frictionPerFrame: 0.945,
-        maxReleaseVelocity: 0.4,
-        minMomentumVelocity: 0.025,
-        maxMomentumDurationMs: 700,
-        springStiffness: 160,
-        springDamping: 24,
-        springMass: 1,
-        springPositionTolerance: 0.001,
-        springVelocityTolerance: 0.02,
+        autoSpeed: 0.18,
+        autoDirection: 1,
+        maxReleaseVelocity: 0.9,
+        minReleaseVelocity: 0.035,
+        inertiaTimeConstant: 0.24,
+        maxInertiaDuration: 0.9,
+        resumeDuration: 0.45,
+        maxFrameDelta: 0.05,
+        dragThreshold: 3,
         activeScale: 1.1,
         sideScale: 0.82,
         farScale: 0.64,
         sideRotationDegrees: 18
     };
+    const scalePoints = [
+        [0, settings.activeScale],
+        [1, settings.sideScale],
+        [2, settings.farScale]
+    ];
+    const verticalPoints = [[0, 0], [1, 24], [2, 46]];
+    const depthPoints = [[0, 56], [1, -64], [2, -138]];
+    const rotationPoints = [
+        [0, 0],
+        [1, settings.sideRotationDegrees],
+        [2, settings.sideRotationDegrees]
+    ];
+    const mobileOpacityPoints = [[0, 1], [1, 0.82], [1.5, 0]];
+    const desktopOpacityPoints = [[0, 1], [1, 0.82], [2, 0.38], [2.25, 0]];
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const cardStates = new WeakMap();
+    const warmedImages = new WeakSet();
+    const pauseButton = slider.parentElement.querySelector('.staff-coverflow-toggle');
+    const pauseStorageKey = 'neethus-staff-coverflow-paused';
     let position = 0;
     let step = 280;
     let cardHeight = 0;
     let isDesktop = false;
-    let clickResetTimer = null;
-    let resizeFrame = null;
-    let frameId = null;
-    let momentum = null;
-    let spring = null;
-    let pointer = null;
+    let state = STATES.SUSPENDED;
+    let userPaused = readPausePreference();
+    let isPageVisible = !document.hidden;
+    let isInViewport = !('IntersectionObserver' in window);
+    let isMounted = false;
     let motionActive = false;
-    let intersectionObserver = null;
+    let frameId = null;
+    let resizeFrame = null;
+    let lastFrameAt = null;
+    let momentumVelocity = 0;
+    let inertiaElapsed = 0;
+    let resumeElapsed = 0;
+    let resumeStartVelocity = 0;
+    let pointer = null;
+    let clickResetTimer = null;
+    let suppressNextClick = false;
     let activeTouchIds = new Set();
     let multiTouchActive = false;
-    let suppressNextClick = false;
-    let isMounted = false;
+    let intersectionObserver = null;
+    let resizeObserver = null;
 
     slider.classList.add('staff-coverflow');
     slider.setAttribute('role', 'region');
@@ -53,15 +87,73 @@
     slider.setAttribute('tabindex', '0');
     track.setAttribute('aria-live', 'off');
     cards.forEach(function (card, index) {
+        const name = card.querySelector('.staff-name');
         card.setAttribute('role', 'group');
         card.setAttribute('aria-roledescription', 'slide');
-        card.setAttribute('aria-label', 'Therapist ' + (index + 1) + ' of ' + cards.length + ': ' + card.querySelector('.staff-name').textContent.trim());
+        card.setAttribute(
+            'aria-label',
+            'Therapist ' + (index + 1) + ' of ' + cards.length +
+                ': ' + (name ? name.textContent.trim() : 'Massage therapist')
+        );
         const image = card.querySelector('img');
         if (image) {
             image.draggable = false;
         }
-        cardStates.set(card, { visible: null, active: null, shadowLevel: null, willChange: null });
+        cardStates.set(card, {
+            visible: null,
+            active: null,
+            shadowLevel: null,
+            willChange: null,
+            zIndex: null
+        });
     });
+
+    function readPausePreference() {
+        try {
+            return window.localStorage.getItem(pauseStorageKey) === 'true';
+        } catch (error) {
+            console.warn('Unable to read the therapist carousel preference.', error);
+            return false;
+        }
+    }
+
+    function savePausePreference() {
+        try {
+            window.localStorage.setItem(pauseStorageKey, String(userPaused));
+        } catch (error) {
+            console.warn('Unable to save the therapist carousel preference.', error);
+        }
+    }
+
+    function updatePauseButton() {
+        if (!pauseButton) {
+            return;
+        }
+        if (reducedMotion.matches) {
+            pauseButton.disabled = true;
+            pauseButton.textContent = 'Automatic rotation off (reduced motion)';
+            pauseButton.setAttribute(
+                'aria-label',
+                'Automatic rotation is disabled by the reduced motion preference'
+            );
+            pauseButton.setAttribute('aria-pressed', 'false');
+            return;
+        }
+        pauseButton.disabled = false;
+        pauseButton.textContent = userPaused
+            ? 'Resume automatic rotation'
+            : 'Pause automatic rotation';
+        pauseButton.setAttribute(
+            'aria-label',
+            userPaused ? 'Resume automatic rotation' : 'Pause automatic rotation'
+        );
+        pauseButton.setAttribute('aria-pressed', String(userPaused));
+    }
+
+    function normalizePosition(value) {
+        const normalized = ((value % cards.length) + cards.length) % cards.length;
+        return normalized >= cards.length ? 0 : normalized;
+    }
 
     function signedDistance(index) {
         let distance = index - position;
@@ -74,6 +166,10 @@
         return distance;
     }
 
+    function nearestIndex() {
+        return normalizePosition(Math.round(position));
+    }
+
     function interpolate(distance, points) {
         if (distance <= points[0][0]) {
             return points[0][1];
@@ -82,15 +178,20 @@
             const previous = points[index - 1];
             const current = points[index];
             if (distance <= current[0]) {
-                const progress = (distance - previous[0]) / (current[0] - previous[0]);
+                const progress =
+                    (distance - previous[0]) / (current[0] - previous[0]);
                 return previous[1] + (current[1] - previous[1]) * progress;
             }
         }
         return points[points.length - 1][1];
     }
 
-    function nearestIndex() {
-        return ((Math.round(position) % cards.length) + cards.length) % cards.length;
+    function canAnimate() {
+        return isMounted && isPageVisible && isInViewport && !reducedMotion.matches;
+    }
+
+    function canAutoRotate() {
+        return canAnimate() && !userPaused;
     }
 
     function setMotionActive(active) {
@@ -99,87 +200,165 @@
         }
         motionActive = active;
         cards.forEach(function (card) {
-            const state = cardStates.get(card);
-            const promote = active && state.visible && !reducedMotion.matches;
+            const cardState = cardStates.get(card);
+            const promote = active && cardState.visible && !reducedMotion.matches;
             card.style.willChange = promote ? 'transform, opacity' : 'auto';
-            state.willChange = promote;
+            cardState.willChange = promote;
+        });
+    }
+
+    function setState(nextState) {
+        state = nextState;
+        slider.dataset.coverflowState = nextState;
+        const moving = nextState === STATES.AUTO_ROTATING ||
+            nextState === STATES.MANUAL_DRAGGING ||
+            nextState === STATES.INERTIA ||
+            nextState === STATES.RESUMING_AUTO_ROTATION;
+        setMotionActive(moving);
+    }
+
+    function decodeImage(image) {
+        if (typeof image.decode !== 'function') {
+            return;
+        }
+        image.decode().catch(function (error) {
+            if (image.isConnected && image.complete && image.naturalWidth === 0) {
+                console.warn('Unable to decode therapist profile image: ' + image.src, error);
+            }
+        });
+    }
+
+    function warmNearbyImages() {
+        cards.forEach(function (card, index) {
+            if (Math.abs(signedDistance(index)) > 2.5) {
+                return;
+            }
+            const image = card.querySelector('img');
+            if (!image || warmedImages.has(image)) {
+                return;
+            }
+            warmedImages.add(image);
+            image.loading = 'eager';
+            if (image.complete) {
+                decodeImage(image);
+            } else {
+                image.addEventListener('load', function () {
+                    decodeImage(image);
+                }, { once: true });
+                image.addEventListener('error', function () {
+                    console.warn('Unable to load therapist profile image: ' + image.src);
+                }, { once: true });
+            }
         });
     }
 
     function measure() {
-        const width = slider.clientWidth;
-        isDesktop = width >= 768;
-        const cardWidth = cards[0].offsetWidth || Math.min(window.innerWidth * (isDesktop ? 0.28 : 0.64), 280);
-        step = Math.max(1, cardWidth * (isDesktop ? 0.9 : 1));
+        const containerWidth = slider.clientWidth;
+        if (!containerWidth) {
+            return;
+        }
+        isDesktop = window.innerWidth >= 768;
+        const cardWidth = cards[0].offsetWidth ||
+            Math.min(containerWidth * (isDesktop ? 0.28 : 0.64), 280);
+        const slotWidth = containerWidth / (isDesktop ? 3.2 : 1.45);
+        step = Math.max(1, Math.min(
+            cardWidth * (isDesktop ? 0.9 : 1),
+            slotWidth
+        ));
         cardHeight = cards.reduce(function (tallest, card) {
             return Math.max(tallest, card.offsetHeight);
         }, 0);
-        track.style.height = Math.ceil(cardHeight * settings.activeScale + 112) + 'px';
+        const trackHeight = Math.ceil(cardHeight * settings.activeScale + 112) + 'px';
+        if (track.style.height !== trackHeight) {
+            track.style.height = trackHeight;
+        }
+        positionCards();
     }
 
     function positionCards() {
         const activeCardIndex = nearestIndex();
         const visibleDistance = isDesktop ? 2.25 : 1.5;
+        const opacityPoints = isDesktop
+            ? desktopOpacityPoints
+            : mobileOpacityPoints;
 
         cards.forEach(function (card, index) {
             const distance = signedDistance(index);
             const absoluteDistance = Math.abs(distance);
             const active = index === activeCardIndex;
-            const scale = interpolate(absoluteDistance, [
-                [0, settings.activeScale],
-                [1, settings.sideScale],
-                [2, settings.farScale]
-            ]);
-            const verticalOffset = interpolate(absoluteDistance, [[0, 0], [1, 24], [2, 46]]);
-            const depth = interpolate(absoluteDistance, [[0, 56], [1, -64], [2, -138]]);
-            const rotation = Math.sign(distance) * interpolate(absoluteDistance, [
-                [0, 0],
-                [1, settings.sideRotationDegrees],
-                [2, settings.sideRotationDegrees]
-            ]);
-            const opacity = interpolate(absoluteDistance, [
-                [0, 1],
-                [1, 0.82],
-                [2, 0.38],
-                [visibleDistance, 0]
-            ]);
+            const opacity = interpolate(absoluteDistance, opacityPoints);
             const visible = reducedMotion.matches
                 ? active
                 : absoluteDistance < visibleDistance && opacity > 0;
-            const cardScale = reducedMotion.matches && !active ? 0.72 : scale;
-            const shadowLevel = active ? 2 : 1;
-            const state = cardStates.get(card);
+            const cardState = cardStates.get(card);
 
-            card.style.transform = 'translate3d(-50%, -50%, 0) translate3d(' +
-                (-distance * step) + 'px, ' + verticalOffset + 'px, ' + depth + 'px) rotateY(' +
-                rotation + 'deg) scale(' + cardScale + ')';
-            card.style.opacity = visible ? String(opacity) : '0';
-            card.style.zIndex = String(Math.round(100 - absoluteDistance * 10));
-            if (state.visible !== visible) {
+            if (visible) {
+                const scale = interpolate(absoluteDistance, scalePoints);
+                const verticalOffset = interpolate(absoluteDistance, verticalPoints);
+                const depth = interpolate(absoluteDistance, depthPoints);
+                const rotation =
+                    Math.sign(distance) * interpolate(absoluteDistance, rotationPoints);
+                const cardScale = reducedMotion.matches && !active ? 0.72 : scale;
+                card.style.transform = 'translate3d(-50%, -50%, 0) translate3d(' +
+                    (-distance * step) + 'px, ' + verticalOffset + 'px, ' + depth +
+                    'px) rotateY(' + rotation + 'deg) scale(' + cardScale + ')';
+                const opacityValue = String(opacity);
+                if (card.style.opacity !== opacityValue) {
+                    card.style.opacity = opacityValue;
+                }
+                const zIndex = String(Math.round(100 - absoluteDistance * 10));
+                if (cardState.zIndex !== zIndex) {
+                    card.style.zIndex = zIndex;
+                    cardState.zIndex = zIndex;
+                }
+                const shadowLevel = active ? 2 : 1;
+                if (cardState.shadowLevel !== shadowLevel) {
+                    card.style.setProperty('--coverflow-shadow', active
+                        ? '0 18px 34px rgba(3, 28, 22, 0.32), 0 0 0 1px rgba(212, 175, 106, 0.16)'
+                        : '0 10px 24px rgba(3, 28, 22, 0.16)');
+                    cardState.shadowLevel = shadowLevel;
+                }
+            } else {
+                if (card.style.opacity !== '0') {
+                    card.style.opacity = '0';
+                }
+            }
+
+            if (cardState.visible !== visible) {
                 card.setAttribute('aria-hidden', visible ? 'false' : 'true');
                 card.inert = !visible;
-                state.visible = visible;
+                cardState.visible = visible;
             }
             const promote = visible && motionActive && !reducedMotion.matches;
-            if (state.willChange !== promote) {
+            if (cardState.willChange !== promote) {
                 card.style.willChange = promote ? 'transform, opacity' : 'auto';
-                state.willChange = promote;
+                cardState.willChange = promote;
             }
-            if (state.shadowLevel !== shadowLevel) {
-                card.style.setProperty('--coverflow-shadow', active
-                    ? '0 18px 34px rgba(3, 28, 22, 0.32), 0 0 0 1px rgba(212, 175, 106, 0.16)'
-                    : '0 10px 24px rgba(3, 28, 22, 0.16)');
-                state.shadowLevel = shadowLevel;
-            }
-            if (state.active !== active) {
+            if (cardState.active !== active) {
                 card.classList.toggle('is-coverflow-active', active);
-                state.active = active;
+                cardState.active = active;
             }
         });
+        warmNearbyImages();
+    }
+
+    function cancelFrame() {
+        if (frameId !== null) {
+            window.cancelAnimationFrame(frameId);
+            frameId = null;
+        }
+        lastFrameAt = null;
+    }
+
+    function isFrameDrivenState() {
+        return state === STATES.AUTO_ROTATING ||
+            state === STATES.INERTIA ||
+            state === STATES.RESUMING_AUTO_ROTATION ||
+            (state === STATES.MANUAL_DRAGGING && pointer && pointer.horizontal);
     }
 
     function queueFrame() {
-        if (frameId === null) {
+        if (frameId === null && isFrameDrivenState()) {
             frameId = window.requestAnimationFrame(renderFrame);
         }
     }
@@ -190,120 +369,135 @@
         }
         const deltaX = pointer.latestX - pointer.renderedX;
         if (deltaX !== 0) {
-            position += deltaX / step;
+            position = normalizePosition(position + deltaX / step);
             pointer.renderedX = pointer.latestX;
             positionCards();
         }
     }
 
+    function beginResuming(startVelocity) {
+        if (!canAutoRotate()) {
+            cancelFrame();
+            setState(userPaused ? STATES.USER_PAUSED : STATES.SUSPENDED);
+            return;
+        }
+        momentumVelocity = Math.max(
+            -settings.maxReleaseVelocity,
+            Math.min(settings.maxReleaseVelocity, startVelocity || 0)
+        );
+        resumeStartVelocity = momentumVelocity;
+        resumeElapsed = 0;
+        inertiaElapsed = 0;
+        setState(STATES.RESUMING_AUTO_ROTATION);
+        lastFrameAt = performance.now();
+        queueFrame();
+    }
+
+    function beginInertia(releaseVelocity) {
+        if (!canAnimate()) {
+            setState(userPaused ? STATES.USER_PAUSED : STATES.SUSPENDED);
+            return;
+        }
+        momentumVelocity = Math.max(
+            -settings.maxReleaseVelocity,
+            Math.min(settings.maxReleaseVelocity, releaseVelocity)
+        );
+        inertiaElapsed = 0;
+        if (Math.abs(momentumVelocity) < settings.minReleaseVelocity) {
+            beginResuming(momentumVelocity);
+            return;
+        }
+        setState(STATES.INERTIA);
+        lastFrameAt = performance.now();
+        queueFrame();
+    }
+
     function renderFrame(now) {
         frameId = null;
-        applyPointerMovement();
+        const elapsed = lastFrameAt === null
+            ? 0
+            : Math.min(
+                settings.maxFrameDelta,
+                Math.max(0, (now - lastFrameAt) / 1000)
+            );
+        lastFrameAt = now;
 
-        if (momentum) {
-            const elapsed = Math.max(0, now - momentum.lastFrameAt);
-            position += momentum.velocity * Math.min(elapsed, 50) / step;
-            momentum.velocity *= Math.pow(settings.frictionPerFrame, elapsed / (1000 / 60));
-            momentum.lastFrameAt = now;
-
-            if (now - momentum.startedAt >= settings.maxMomentumDurationMs ||
-                Math.abs(momentum.velocity) < settings.minMomentumVelocity) {
-                const remainingVelocity = momentum.velocity;
-                momentum = null;
-                startSpring(snapTarget(remainingVelocity), remainingVelocity);
-            }
-            positionCards();
+        if (state === STATES.MANUAL_DRAGGING) {
+            applyPointerMovement();
+            return;
         }
 
-        if (spring) {
-            const elapsed = Math.min(0.05, Math.max(0, now - spring.lastFrameAt) / 1000);
-            spring.lastFrameAt = now;
-            if (elapsed > 0) {
-                const displacement = position - spring.target;
-                const acceleration = (
-                    -settings.springStiffness * displacement -
-                    settings.springDamping * spring.velocity
-                ) / settings.springMass;
-                spring.velocity += acceleration * elapsed;
-                position += spring.velocity * elapsed;
-            }
+        if (state === STATES.AUTO_ROTATING) {
+            const automaticVelocity = settings.autoSpeed * settings.autoDirection;
+            position = normalizePosition(position + automaticVelocity * elapsed);
             positionCards();
-
-            if (Math.abs(position - spring.target) < settings.springPositionTolerance &&
-                Math.abs(spring.velocity) < settings.springVelocityTolerance) {
-                position = spring.target;
-                spring = null;
-                setMotionActive(false);
-                positionCards();
+        } else if (state === STATES.INERTIA) {
+            const decay = Math.exp(-elapsed / settings.inertiaTimeConstant);
+            const distance = momentumVelocity * settings.inertiaTimeConstant * (1 - decay);
+            position = normalizePosition(position + distance);
+            momentumVelocity *= decay;
+            inertiaElapsed += elapsed;
+            positionCards();
+            if (Math.abs(momentumVelocity) < settings.minReleaseVelocity ||
+                inertiaElapsed >= settings.maxInertiaDuration) {
+                beginResuming(momentumVelocity);
+            }
+        } else if (state === STATES.RESUMING_AUTO_ROTATION) {
+            const previousProgress = Math.min(1, resumeElapsed / settings.resumeDuration);
+            resumeElapsed = Math.min(settings.resumeDuration, resumeElapsed + elapsed);
+            const progress = Math.min(1, resumeElapsed / settings.resumeDuration);
+            const easedProgress = progress * progress * (3 - 2 * progress);
+            const previousEased = previousProgress * previousProgress *
+                (3 - 2 * previousProgress);
+            const automaticVelocity = settings.autoSpeed * settings.autoDirection;
+            const previousVelocity = resumeStartVelocity +
+                (automaticVelocity - resumeStartVelocity) * previousEased;
+            const nextVelocity = resumeStartVelocity +
+                (automaticVelocity - resumeStartVelocity) * easedProgress;
+            position = normalizePosition(
+                position + ((previousVelocity + nextVelocity) / 2) * elapsed
+            );
+            positionCards();
+            if (progress >= 1) {
+                momentumVelocity = automaticVelocity;
+                setState(STATES.AUTO_ROTATING);
             }
         }
 
-        if (momentum || spring) {
+        if (isFrameDrivenState()) {
             queueFrame();
         }
     }
 
-    function cancelFrame() {
-        if (frameId !== null) {
-            window.cancelAnimationFrame(frameId);
-            frameId = null;
+    function releasePointerCapture(pointerId) {
+        if (!slider.hasPointerCapture || !slider.hasPointerCapture(pointerId)) {
+            return;
+        }
+        try {
+            slider.releasePointerCapture(pointerId);
+        } catch (error) {
+            console.warn('Unable to release therapist carousel pointer capture.', error);
         }
     }
 
-    function cancelMotion() {
-        momentum = null;
-        spring = null;
+    function flushPointerMovement() {
+        if (!pointer || !pointer.horizontal) {
+            return;
+        }
         cancelFrame();
+        applyPointerMovement();
+        positionCards();
     }
 
-    function snapTarget(velocity) {
-        const projectedPosition = position + (velocity * 1000 / step) * 0.2;
-        return Math.round(projectedPosition);
-    }
-
-    function startSpring(target, velocity) {
-        momentum = null;
-        const springVelocity = velocity * 1000 / step;
-        if (reducedMotion.matches ||
-            (Math.abs(target - position) < settings.springPositionTolerance &&
-                Math.abs(springVelocity) < settings.springVelocityTolerance)) {
-            spring = null;
-            position = target;
-            setMotionActive(false);
-            positionCards();
+    function clearPointerInteraction() {
+        if (!pointer) {
             return;
         }
-        spring = {
-            target: target,
-            velocity: springVelocity,
-            lastFrameAt: performance.now()
-        };
-        setMotionActive(true);
-        queueFrame();
-    }
-
-    function startMomentum(velocity) {
-        const limitedVelocity = Math.max(
-            -settings.maxReleaseVelocity,
-            Math.min(settings.maxReleaseVelocity, velocity)
-        );
-        if (reducedMotion.matches) {
-            startSpring(Math.round(position), 0);
-            return;
-        }
-        if (Math.abs(limitedVelocity) < settings.minMomentumVelocity) {
-            startSpring(snapTarget(limitedVelocity), limitedVelocity);
-            return;
-        }
-        const now = performance.now();
-        momentum = {
-            velocity: limitedVelocity,
-            startedAt: now,
-            lastFrameAt: now
-        };
-        spring = null;
-        setMotionActive(true);
-        queueFrame();
+        const pointerId = pointer.id;
+        flushPointerMovement();
+        pointer = null;
+        slider.classList.remove('is-coverflow-dragging');
+        releasePointerCapture(pointerId);
     }
 
     function pointerVelocity(samples) {
@@ -318,13 +512,37 @@
         let oldest = newest;
         for (let index = samples.length - 2; index >= 0; index -= 1) {
             oldest = samples[index];
-            if (newest.time - oldest.time >= 35) {
+            if (newest.time - oldest.time >= 45) {
                 break;
             }
         }
         const elapsed = newest.time - oldest.time;
-        const recentVelocity = elapsed > 0 ? (newest.x - oldest.x) / elapsed : 0;
-        return recentVelocity * (1 - sampleAge / 100);
+        if (elapsed <= 0) {
+            return 0;
+        }
+        const signedVelocity = ((newest.x - oldest.x) / elapsed / step) * 1000;
+        return signedVelocity * (1 - sampleAge / 100);
+    }
+
+    function suppressClick() {
+        suppressNextClick = true;
+        if (clickResetTimer !== null) {
+            window.clearTimeout(clickResetTimer);
+        }
+        clickResetTimer = window.setTimeout(function () {
+            suppressNextClick = false;
+            clickResetTimer = null;
+        }, 500);
+    }
+
+    function resumeAfterCancelledGesture() {
+        pointer = null;
+        slider.classList.remove('is-coverflow-dragging');
+        if (canAutoRotate()) {
+            beginResuming(0);
+        } else {
+            setState(userPaused ? STATES.USER_PAUSED : STATES.SUSPENDED);
+        }
     }
 
     function handlePointerDown(event) {
@@ -337,9 +555,8 @@
         if (multiTouchActive || pointer) {
             return;
         }
-        cancelMotion();
-        setMotionActive(false);
-        slider.classList.remove('is-coverflow-dragging');
+        cancelFrame();
+        setState(STATES.TOUCH_PAUSED);
         pointer = {
             id: event.pointerId,
             pointerType: event.pointerType,
@@ -359,14 +576,25 @@
         const deltaX = event.clientX - pointer.startX;
         const deltaY = event.clientY - pointer.startY;
         if (!pointer.horizontal) {
-            if (Math.abs(deltaX) < 6 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.15) {
+            const absX = Math.abs(deltaX);
+            const absY = Math.abs(deltaY);
+            if (absY >= settings.dragThreshold && absY > absX * 1.15) {
+                const pointerId = pointer.id;
+                releasePointerCapture(pointerId);
+                resumeAfterCancelledGesture();
+                return;
+            }
+            if (absX < settings.dragThreshold || absX <= absY * 1.15) {
                 return;
             }
             pointer.horizontal = true;
             slider.classList.add('is-coverflow-dragging');
-            setMotionActive(true);
-            if (slider.setPointerCapture) {
+            setState(STATES.MANUAL_DRAGGING);
+            try {
                 slider.setPointerCapture(event.pointerId);
+            } catch (error) {
+                console.warn('Unable to capture therapist carousel pointer.', error);
+                pointer.captureLost = true;
             }
         }
 
@@ -379,85 +607,44 @@
         queueFrame();
     }
 
-    function flushPointerMovement() {
-        if (!pointer || !pointer.horizontal) {
-            return;
-        }
-        cancelFrame();
-        applyPointerMovement();
-        positionCards();
-    }
-
-    function suppressClick() {
-        suppressNextClick = true;
-        if (clickResetTimer !== null) {
-            window.clearTimeout(clickResetTimer);
-        }
-        clickResetTimer = window.setTimeout(function () {
-            suppressNextClick = false;
-            clickResetTimer = null;
-        }, 500);
-    }
-
     function handlePointerUp(event) {
         if (multiTouchActive || !pointer || pointer.id !== event.pointerId) {
             return;
         }
         const finishedPointer = pointer;
-        const dragged = finishedPointer.horizontal;
         finishedPointer.latestX = event.clientX;
         flushPointerMovement();
-        pointer = null;
-        if (slider.hasPointerCapture && slider.hasPointerCapture(event.pointerId)) {
-            slider.releasePointerCapture(event.pointerId);
+        if (!finishedPointer.samples.length ||
+            finishedPointer.samples[finishedPointer.samples.length - 1].x !== event.clientX) {
+            finishedPointer.samples.push({ x: event.clientX, time: performance.now() });
         }
+        pointer = null;
+        releasePointerCapture(event.pointerId);
+        slider.classList.remove('is-coverflow-dragging');
 
-        if (dragged) {
-            const lastSample = finishedPointer.samples[finishedPointer.samples.length - 1];
-            if (!lastSample || lastSample.x !== event.clientX) {
-                finishedPointer.samples.push({ x: event.clientX, time: performance.now() });
-            }
+        if (finishedPointer.horizontal) {
             suppressClick();
-            slider.classList.remove('is-coverflow-dragging');
-            startMomentum(pointerVelocity(finishedPointer.samples));
+            beginInertia(pointerVelocity(finishedPointer.samples));
         } else {
-            startSpring(snapTarget(0), 0);
+            resumeAfterCancelledGesture();
         }
     }
 
     function handlePointerCancel(event) {
-        if (multiTouchActive || !pointer || (event && pointer.id !== event.pointerId)) {
-            return;
-        }
-        const cancelledPointer = pointer;
-        const pointerId = cancelledPointer.id;
-        if (event && event.type === 'pointercancel' &&
-            cancelledPointer.horizontal && Number.isFinite(event.clientX)) {
-            cancelledPointer.latestX = event.clientX;
-        }
-        flushPointerMovement();
-        pointer = null;
-        if (event && event.type === 'lostpointercapture' &&
-            cancelledPointer.pointerType === 'touch') {
-            activeTouchIds.delete(pointerId);
-        }
-        slider.classList.remove('is-coverflow-dragging');
-        if (slider.hasPointerCapture && slider.hasPointerCapture(pointerId)) {
-            slider.releasePointerCapture(pointerId);
-        }
-        startSpring(snapTarget(0), 0);
-    }
-
-    function cancelPointerInteraction() {
-        if (!pointer) {
+        if (!pointer || (event && pointer.id !== event.pointerId)) {
             return;
         }
         const pointerId = pointer.id;
         flushPointerMovement();
         pointer = null;
-        slider.classList.remove('is-coverflow-dragging');
-        if (slider.hasPointerCapture && slider.hasPointerCapture(pointerId)) {
-            slider.releasePointerCapture(pointerId);
+        releasePointerCapture(pointerId);
+        resumeAfterCancelledGesture();
+    }
+
+    function handleLostPointerCapture(event) {
+        if (pointer && pointer.id === event.pointerId) {
+            // Window-level handlers retain the gesture after capture is lost.
+            pointer.captureLost = true;
         }
     }
 
@@ -468,9 +655,9 @@
         }
         activeTouchIds.add(event.pointerId);
         multiTouchActive = true;
-        cancelPointerInteraction();
-        cancelMotion();
-        startSpring(snapTarget(0), 0);
+        cancelFrame();
+        clearPointerInteraction();
+        setState(STATES.TOUCH_PAUSED);
     }
 
     function handleWindowPointerEnd(event) {
@@ -480,17 +667,29 @@
         activeTouchIds.delete(event.pointerId);
         if (multiTouchActive && activeTouchIds.size === 0) {
             multiTouchActive = false;
+            if (!pointer && state === STATES.TOUCH_PAUSED) {
+                resumeAfterCancelledGesture();
+            }
         }
     }
 
     function handleKeydown(event) {
-        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' ||
+            event.altKey || event.ctrlKey || event.metaKey) {
             return;
         }
         event.preventDefault();
-        cancelMotion();
-        const direction = event.key === 'ArrowRight' ? 1 : -1;
-        startSpring(Math.round(position) + direction, 0);
+        cancelFrame();
+        clearPointerInteraction();
+        position = normalizePosition(
+            position + (event.key === 'ArrowRight' ? 1 : -1)
+        );
+        positionCards();
+        if (canAutoRotate()) {
+            beginResuming(0);
+        } else {
+            setState(userPaused ? STATES.USER_PAUSED : STATES.SUSPENDED);
+        }
     }
 
     function handleDragStart(event) {
@@ -510,16 +709,45 @@
         }
     }
 
-    function handleMotionPreferenceChange() {
-        applyPointerMovement();
-        cancelMotion();
+    function handlePauseButtonClick() {
         if (reducedMotion.matches) {
-            if (!pointer) {
-                position = Math.round(position);
-            }
+            return;
         }
-        setMotionActive(false);
-        positionCards();
+        userPaused = !userPaused;
+        savePausePreference();
+        updatePauseButton();
+        if (userPaused) {
+            cancelFrame();
+            clearPointerInteraction();
+            activeTouchIds.clear();
+            multiTouchActive = false;
+            setState(STATES.USER_PAUSED);
+        } else {
+            beginResuming(0);
+        }
+    }
+
+    function handleMotionPreferenceChange() {
+        updatePauseButton();
+        cancelFrame();
+        if (reducedMotion.matches) {
+            if (pointer) {
+                setState(pointer.horizontal
+                    ? STATES.MANUAL_DRAGGING
+                    : STATES.TOUCH_PAUSED);
+            } else {
+                setState(STATES.SUSPENDED);
+            }
+            positionCards();
+            return;
+        }
+        if (pointer) {
+            setState(pointer.horizontal
+                ? STATES.MANUAL_DRAGGING
+                : STATES.TOUCH_PAUSED);
+            return;
+        }
+        beginResuming(0);
     }
 
     function handleResize() {
@@ -529,54 +757,63 @@
         resizeFrame = window.requestAnimationFrame(function () {
             resizeFrame = null;
             measure();
-            positionCards();
         });
     }
 
-    function settleForBackground() {
-        cancelPointerInteraction();
-        cancelMotion();
+    function handleOrientationChange() {
+        handleResize();
+        const interruptedInteraction = Boolean(pointer || multiTouchActive);
+        if (pointer) {
+            clearPointerInteraction();
+        }
+        activeTouchIds.clear();
+        multiTouchActive = false;
+        if (interruptedInteraction) {
+            resumeAfterCancelledGesture();
+        }
+    }
+
+    function setSuspended() {
+        cancelFrame();
+        clearPointerInteraction();
+        activeTouchIds.clear();
+        multiTouchActive = false;
         if (clickResetTimer !== null) {
             window.clearTimeout(clickResetTimer);
             clickResetTimer = null;
         }
         suppressNextClick = false;
-        activeTouchIds.clear();
-        multiTouchActive = false;
-        position = Math.round(position);
-        setMotionActive(false);
-        positionCards();
+        setState(userPaused ? STATES.USER_PAUSED : STATES.SUSPENDED);
     }
 
     function handleVisibilityChange() {
-        if (document.hidden) {
-            settleForBackground();
+        isPageVisible = !document.hidden;
+        if (!isPageVisible) {
+            setSuspended();
+        } else if (isInViewport && canAutoRotate()) {
+            beginResuming(0);
+        }
+    }
+
+    function handleWindowBlur() {
+        if (pointer || multiTouchActive) {
+            setSuspended();
         }
     }
 
     function handleIntersection(entries) {
-        const visible = entries.some(function (entry) {
-            return entry.isIntersecting;
-        });
-        if (!visible && (pointer || momentum || spring)) {
-            settleForBackground();
-        }
-    }
-
-    function handlePageHide(event) {
-        if (event.persisted) {
-            settleForBackground();
+        const entry = entries[entries.length - 1];
+        if (!entry) {
             return;
         }
-        destroy();
-    }
-
-    function handlePageShow(event) {
-        if (!isMounted) {
-            mount();
-        } else if (event.persisted) {
-            measure();
-            positionCards();
+        isInViewport = entry.isIntersecting;
+        if (!isInViewport) {
+            if (state !== STATES.USER_PAUSED) {
+                setSuspended();
+            }
+        } else if (canAutoRotate() &&
+            (state === STATES.SUSPENDED || state === STATES.USER_PAUSED)) {
+            beginResuming(0);
         }
     }
 
@@ -584,34 +821,44 @@
         if (!isMounted) {
             return;
         }
-        settleForBackground();
-        if (clickResetTimer !== null) {
-            window.clearTimeout(clickResetTimer);
-        }
-        if (resizeFrame !== null) {
-            window.cancelAnimationFrame(resizeFrame);
-        }
+        setSuspended();
         window.removeEventListener('resize', handleResize);
+        window.removeEventListener('orientationchange', handleOrientationChange);
+        window.removeEventListener('blur', handleWindowBlur);
         window.removeEventListener('pointerdown', handleWindowPointerDown, true);
         window.removeEventListener('pointerup', handleWindowPointerEnd, true);
         window.removeEventListener('pointercancel', handleWindowPointerEnd, true);
+        window.removeEventListener('pointermove', handlePointerMove, true);
+        window.removeEventListener('pointerup', handlePointerUp, true);
+        window.removeEventListener('pointercancel', handlePointerCancel, true);
+        window.removeEventListener('lostpointercapture', handleLostPointerCapture, true);
+        if (window.visualViewport) {
+            window.visualViewport.removeEventListener('resize', handleResize);
+        }
         slider.removeEventListener('pointerdown', handlePointerDown);
-        slider.removeEventListener('pointermove', handlePointerMove);
-        slider.removeEventListener('pointerup', handlePointerUp);
-        slider.removeEventListener('pointercancel', handlePointerCancel);
-        slider.removeEventListener('lostpointercapture', handlePointerCancel);
         slider.removeEventListener('keydown', handleKeydown);
         slider.removeEventListener('click', handleClick, true);
         slider.removeEventListener('dragstart', handleDragStart);
         document.removeEventListener('visibilitychange', handleVisibilityChange);
+        if (pauseButton) {
+            pauseButton.removeEventListener('click', handlePauseButtonClick);
+        }
         if (intersectionObserver) {
             intersectionObserver.disconnect();
             intersectionObserver = null;
+        }
+        if (resizeObserver) {
+            resizeObserver.disconnect();
+            resizeObserver = null;
         }
         if (typeof reducedMotion.removeEventListener === 'function') {
             reducedMotion.removeEventListener('change', handleMotionPreferenceChange);
         } else if (typeof reducedMotion.removeListener === 'function') {
             reducedMotion.removeListener(handleMotionPreferenceChange);
+        }
+        if (resizeFrame !== null) {
+            window.cancelAnimationFrame(resizeFrame);
+            resizeFrame = null;
         }
         isMounted = false;
     }
@@ -621,21 +868,37 @@
             return;
         }
         isMounted = true;
+        isPageVisible = !document.hidden;
         measure();
         positionCards();
+        updatePauseButton();
+
         window.addEventListener('pointerdown', handleWindowPointerDown, true);
         window.addEventListener('pointerup', handleWindowPointerEnd, true);
         window.addEventListener('pointercancel', handleWindowPointerEnd, true);
+        window.addEventListener('pointermove', handlePointerMove, true);
+        window.addEventListener('pointerup', handlePointerUp, true);
+        window.addEventListener('pointercancel', handlePointerCancel, true);
+        window.addEventListener('lostpointercapture', handleLostPointerCapture, true);
+        window.addEventListener('resize', handleResize, { passive: true });
+        window.addEventListener('orientationchange', handleOrientationChange);
+        window.addEventListener('blur', handleWindowBlur);
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', handleResize, { passive: true });
+        }
         slider.addEventListener('pointerdown', handlePointerDown);
-        slider.addEventListener('pointermove', handlePointerMove);
-        slider.addEventListener('pointerup', handlePointerUp);
-        slider.addEventListener('pointercancel', handlePointerCancel);
-        slider.addEventListener('lostpointercapture', handlePointerCancel);
         slider.addEventListener('keydown', handleKeydown);
         slider.addEventListener('click', handleClick, true);
         slider.addEventListener('dragstart', handleDragStart);
-        window.addEventListener('resize', handleResize, { passive: true });
         document.addEventListener('visibilitychange', handleVisibilityChange);
+        if (pauseButton) {
+            pauseButton.addEventListener('click', handlePauseButtonClick);
+        }
+        if ('ResizeObserver' in window) {
+            resizeObserver = new ResizeObserver(measure);
+            resizeObserver.observe(slider);
+            resizeObserver.observe(cards[0]);
+        }
         if ('IntersectionObserver' in window) {
             intersectionObserver = new IntersectionObserver(handleIntersection);
             intersectionObserver.observe(slider);
@@ -645,9 +908,37 @@
         } else if (typeof reducedMotion.addListener === 'function') {
             reducedMotion.addListener(handleMotionPreferenceChange);
         }
+
+        if (!('IntersectionObserver' in window)) {
+            isInViewport = true;
+            if (canAutoRotate()) {
+                beginResuming(0);
+            } else {
+                setState(userPaused ? STATES.USER_PAUSED : STATES.SUSPENDED);
+            }
+        } else if (userPaused) {
+            setState(STATES.USER_PAUSED);
+        }
     }
 
-    window.addEventListener('pagehide', handlePageHide);
-    window.addEventListener('pageshow', handlePageShow);
+    window.addEventListener('pagehide', function (event) {
+        isPageVisible = false;
+        setSuspended();
+        if (!event.persisted) {
+            destroy();
+        }
+    });
+    window.addEventListener('pageshow', function (event) {
+        isPageVisible = !document.hidden;
+        if (!isMounted) {
+            mount();
+        } else if (event.persisted) {
+            measure();
+            if (isInViewport && canAutoRotate()) {
+                beginResuming(0);
+            }
+        }
+    });
+
     mount();
 })();
