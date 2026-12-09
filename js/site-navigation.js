@@ -58,11 +58,17 @@
         if (existingFooter) {
             const container = existingFooter.querySelector('.container');
             if (container) {
-                const copyrightText = container.textContent.trim();
-                const copyright = document.createElement('p');
-                copyright.className = 'mb-0';
-                copyright.textContent = copyrightText;
-                container.replaceChildren(createFooterNavigation(), copyright);
+                const copyright = Array.from(container.querySelectorAll('.mb-0'))
+                    .find((paragraph) => /©|All Rights Reserved/i.test(paragraph.textContent));
+                if (copyright) {
+                    container.replaceChildren(createFooterNavigation(), copyright);
+                } else {
+                    const copyrightText = container.textContent.trim();
+                    const fallbackCopyright = document.createElement('p');
+                    fallbackCopyright.className = 'mb-0';
+                    fallbackCopyright.textContent = copyrightText;
+                    container.replaceChildren(createFooterNavigation(), fallbackCopyright);
+                }
             }
         } else {
             const footer = document.createElement('footer');
