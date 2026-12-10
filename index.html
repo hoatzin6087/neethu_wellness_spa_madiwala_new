@@ -42,7 +42,7 @@
     <meta charset="utf-8">
     <link rel="canonical" href="https://neethuspamadiwala.com/">
     <title>Spa in Madiwala, Hosur Road | Neethus Wellness Spa</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="Discover massage and wellness services at Neethus Wellness Spa on Hosur Road in Madiwala, Bengaluru. Explore treatments and offers, then contact us to enquire.">
     <meta property="og:title" content="Spa in Madiwala, Hosur Road | Neethus Wellness Spa">
     <meta property="og:description" content="Discover massage and wellness services at Neethus Wellness Spa on Hosur Road in Madiwala, Bengaluru. Explore treatments and offers, then contact us to enquire.">
@@ -127,6 +127,8 @@
     <!-- Google Web Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link
         href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Open+Sans:wght@400;500&family=Poppins:wght@200;600;700&display=swap"
         rel="stylesheet">
@@ -187,7 +189,10 @@
     <!-- Hero Start -->
     <div class="container-fluid hero-header mb-5">
         <div class="hero-wall-layer" aria-hidden="true">
-            <img src="img/optimized/hero/hero-wall-1717.jpg" alt="" aria-hidden="true" srcset="img/optimized/hero/hero-wall-960.jpg 960w, img/optimized/hero/hero-wall-1717.jpg 1717w" sizes="(min-width: 992px) 100vw, 220vw" width="1717" height="916" loading="eager" decoding="async" fetchpriority="high">
+            <picture>
+                <source type="image/webp" srcset="img/optimized/hero/hero-wall-960.webp 960w, img/optimized/hero/hero-wall-1200.webp 1200w, img/optimized/hero/hero-wall-1717.webp 1717w" sizes="100vw">
+                <img src="img/optimized/hero/hero-wall-1717.jpg" alt="" aria-hidden="true" srcset="img/optimized/hero/hero-wall-960.jpg 960w, img/optimized/hero/hero-wall-1717.jpg 1717w" sizes="100vw" width="1717" height="916" loading="eager" decoding="async" fetchpriority="high">
+            </picture>
         </div>
         <div class="container">
             <div class="row g-5 align-items-center">

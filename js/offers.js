@@ -67,6 +67,7 @@
     let popupIsOpen = false;
     let manuallyChanged = false;
     let popupShownInMemory = false;
+    let preloadTimer = null;
     let previousFocus = null;
     let previousOverflow = '';
     let backgroundStates = [];
@@ -348,14 +349,13 @@
             slide.setAttribute('role', 'group');
             slide.setAttribute('aria-label', 'Offer ' + (index + 1) + ' of ' + popupOffers.length + ': ' + offer.title);
             const image = document.createElement('img');
-            image.srcset = offer.srcset;
-            image.sizes = '(min-width: 768px) 700px, 92vw';
+            image.dataset.popupSrcset = offer.srcset;
+            image.dataset.popupSrc = offer.image;
             image.alt = offer.alt;
             image.width = 1254;
             image.height = 1254;
             image.loading = 'lazy';
             image.decoding = 'async';
-            image.src = offer.image;
             slide.appendChild(image);
             sliderTrack.appendChild(slide);
 
@@ -369,6 +369,42 @@
         });
     }
 
+    function loadPopupSlide(index, priority) {
+        const image = sliderTrack.querySelectorAll('.offer-slider-slide img')[index];
+        if (!image) {
+            return;
+        }
+
+        image.fetchPriority = priority;
+        if (image.dataset.loaded === 'true') {
+            return;
+        }
+
+        image.loading = 'eager';
+        image.srcset = image.dataset.popupSrcset;
+        image.sizes = '(min-width: 768px) 700px, 92vw';
+        image.src = image.dataset.popupSrc;
+        image.dataset.loaded = 'true';
+    }
+
+    function scheduleUpcomingPopupSlide() {
+        if (preloadTimer !== null) {
+            window.clearTimeout(preloadTimer);
+            preloadTimer = null;
+        }
+        if (!popupIsOpen || popupOffers.length < 2 || (reducedMotion && !manuallyChanged)) {
+            return;
+        }
+
+        const expectedSlide = currentSlide;
+        preloadTimer = window.setTimeout(function () {
+            preloadTimer = null;
+            if (popupIsOpen && currentSlide === expectedSlide) {
+                loadPopupSlide((currentSlide + 1) % popupOffers.length, 'low');
+            }
+        }, 1000);
+    }
+
     function renderPopupSlide(index, trackView) {
         if (!popupOffers.length) {
             return;
@@ -376,6 +412,7 @@
 
         currentSlide = (index + popupOffers.length) % popupOffers.length;
         const offer = popupOffers[currentSlide];
+        loadPopupSlide(currentSlide, 'high');
         sliderTrack.style.transform = 'translate3d(-' + (currentSlide * 100) + '%, 0, 0)';
         dotsContainer.querySelectorAll('[data-offer-dot]').forEach(function (dot, dotIndex) {
             dot.setAttribute('aria-pressed', dotIndex === currentSlide ? 'true' : 'false');
@@ -391,6 +428,7 @@
         if (trackView) {
             trackEvent('offer_slide_viewed', offer, 'homepage_popup');
         }
+        scheduleUpcomingPopupSlide();
     }
 
     function stopAutoplay() {
@@ -634,6 +672,10 @@
         popup.classList.remove('is-open');
         popup.setAttribute('aria-hidden', 'true');
         stopAutoplay();
+        if (preloadTimer !== null) {
+            window.clearTimeout(preloadTimer);
+            preloadTimer = null;
+        }
         detachPopupListeners();
         if (countdownTimer !== null && !offersGrid) {
             window.clearInterval(countdownTimer);

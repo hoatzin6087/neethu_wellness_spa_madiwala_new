@@ -2527,6 +2527,12 @@ body::after {
     opacity: 0.7;
 }
 
+.hero-wall-layer picture {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
 .hero-header::before {
     content: "";
     position: absolute;
@@ -2964,6 +2970,10 @@ html.about-scroll-root body {
     white-space: nowrap;
 }
 
+.navbar .navbar-nav .nav-link {
+    min-height: 24px;
+}
+
 .footer-navigation {
     display: flex;
     align-items: center;
@@ -2975,6 +2985,9 @@ html.about-scroll-root body {
 
 .footer-navigation > a {
     flex: 0 1 auto;
+    display: inline-flex;
+    min-height: 24px;
+    align-items: center;
     margin-right: 0 !important;
     padding: 0.2rem clamp(0.2rem, 1.1vw, 0.65rem);
     font-size: clamp(0.62rem, 2.15vw, 0.875rem);
@@ -3074,8 +3087,8 @@ html.about-scroll-root body {
     right: 8px;
     z-index: 3;
     display: grid;
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
     place-items: center;
     border: 1px solid var(--luxury-gold-border);
     border-radius: 50%;
@@ -3144,14 +3157,14 @@ html.about-scroll-root body {
     align-items: center;
     justify-content: center;
     gap: 12px;
-    min-height: 34px;
+    min-height: 44px;
     margin: 5px 0 8px;
 }
 
 .offer-slider-control {
     display: grid;
-    width: 28px;
-    height: 28px;
+    width: 44px;
+    height: 44px;
     place-items: center;
     padding: 0;
     border: 1px solid var(--luxury-gold-border);
@@ -3169,16 +3182,25 @@ html.about-scroll-root body {
 }
 
 .offer-slider-dot {
-    width: 9px;
-    height: 9px;
+    display: grid;
+    width: 44px;
+    height: 44px;
     padding: 0;
-    border: 1px solid var(--luxury-gold-soft);
-    border-radius: 50%;
+    place-items: center;
+    border: 0;
     background: transparent;
     cursor: pointer;
 }
 
-.offer-slider-dot[aria-pressed="true"] {
+.offer-slider-dot::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    border: 1px solid var(--luxury-gold-soft);
+    border-radius: 50%;
+}
+
+.offer-slider-dot[aria-pressed="true"]::before {
     background: var(--luxury-gold);
 }
 
